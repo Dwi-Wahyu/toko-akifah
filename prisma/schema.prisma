@@ -1,0 +1,252 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  OWNER
+  KASIR
+}
+
+enum PaymentMethod {
+  CASH
+  QRIS
+  TRANSFER
+}
+
+enum StockMovementType {
+  PURCHASE
+  SALE
+  OPNAME
+  ADJUSTMENT
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(KASIR)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  transactions Transaction[]
+  purchases    StockPurchase[]
+  expenses     OperationalExpense[]
+  opnames      StockOpname[]
+  movements    StockMovement[]
+}
+
+model StoreSetting {
+  id                String   @id @default("default")
+  storeName         String   @default("TOKO AKIFAH")
+  tagline           String   @default("Kebutuhan harian lengkap, harga bersahabat untuk warga Tonrong Rijang.")
+  address           String   @default("Desa Tonrong Rijang, Kec. Baranti")
+  regency           String   @default("Kab. Sidenreng Rappang")
+  province          String   @default("Sulawesi Selatan")
+  latitude          Float    @default(-3.8094139616844966)
+  longitude         Float    @default(119.76916398601881)
+  whatsappNumber    String   @default("6281234567890")
+  openingTime       String   @default("07:00")
+  closingTime       String   @default("21:00")
+  openingHours      String   @default("Setiap hari, 07.00 – 21.00 WITA")
+  heroImageUrl      String?  @default("/images/hero-store.jpg")
+  qrisString        String?
+  qrisImageUrl      String?
+  bankInfo          String?  @default("Transfer Bank — konfirmasi bukti ke kasir / WhatsApp toko.")
+  receiptFooter     String   @default("Terima kasih sudah berbelanja di TOKO AKIFAH.")
+  lowStockThreshold Int      @default(5)
+  updatedAt         DateTime @updatedAt
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products Product[]
+  opnames  StockOpname[]
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  name          String
+  slug          String   @unique
+  sku           String?  @unique
+  barcode       String?  @unique
+  categoryId    String
+  unit          String   @default("pcs")
+  costPrice     Int      @default(0)
+  sellPrice     Int
+  stock         Int      @default(0)
+  minStock      Int      @default(5)
+  imageUrl      String?
+  description   String?
+  isActive      Boolean  @default(true)
+  showOnLanding Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  category         Category            @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  transactionItems TransactionItem[]
+  purchaseItems    StockPurchaseItem[]
+  opnameItems      StockOpnameItem[]
+  movements        StockMovement[]
+
+  @@index([categoryId])
+  @@index([isActive, showOnLanding])
+}
+
+model Transaction {
+  id            String        @id @default(cuid())
+  invoiceNo     String        @unique
+  cashierId     String
+  customerName  String?
+  customerPhone String?
+  paymentMethod PaymentMethod
+  totalAmount   Int
+  totalCost     Int
+  paidAmount    Int
+  changeAmount  Int
+  note          String?
+  createdAt     DateTime      @default(now())
+
+  cashier User              @relation(fields: [cashierId], references: [id], onDelete: Restrict)
+  items   TransactionItem[]
+
+  @@index([createdAt])
+  @@index([paymentMethod])
+}
+
+model TransactionItem {
+  id            String @id @default(cuid())
+  transactionId String
+  productId     String
+  productName   String
+  unit          String
+  qty           Int
+  unitPrice     Int
+  costPrice     Int
+  subtotal      Int
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  product     Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([transactionId])
+  @@index([productId])
+}
+
+model StockPurchase {
+  id              String   @id @default(cuid())
+  purchaseNo      String   @unique
+  userId          String
+  supplierName    String?
+  totalAmount     Int
+  note            String?
+  receiptImageUrl String?
+  purchasedAt     DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  user  User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items StockPurchaseItem[]
+
+  @@index([purchasedAt])
+}
+
+model StockPurchaseItem {
+  id          String @id @default(cuid())
+  purchaseId  String
+  productId   String
+  productName String
+  unit        String
+  qty         Int
+  unitCost    Int
+  subtotal    Int
+
+  purchase StockPurchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  product  Product       @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([purchaseId])
+  @@index([productId])
+}
+
+model OperationalExpense {
+  id              String   @id @default(cuid())
+  userId          String
+  category        String
+  title           String
+  amount          Int
+  note            String?
+  receiptImageUrl String?
+  spentAt         DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([spentAt])
+  @@index([category])
+}
+
+model StockOpname {
+  id             String   @id @default(cuid())
+  opnameNo       String   @unique
+  userId         String
+  categoryId     String?
+  note           String?
+  itemCount      Int
+  totalDiffQty   Int
+  totalDiffValue Int
+  createdAt      DateTime @default(now())
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  category Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  items    StockOpnameItem[]
+
+  @@index([createdAt])
+}
+
+model StockOpnameItem {
+  id          String  @id @default(cuid())
+  opnameId    String
+  productId   String
+  productName String
+  unit        String
+  systemStock Int
+  actualStock Int
+  diffQty     Int
+  unitCost    Int
+  reason      String?
+
+  opname  StockOpname @relation(fields: [opnameId], references: [id], onDelete: Cascade)
+  product Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([opnameId])
+  @@index([productId])
+}
+
+model StockMovement {
+  id           String            @id @default(cuid())
+  productId    String
+  userId       String?
+  type         StockMovementType
+  qtyChange    Int
+  balanceAfter Int
+  referenceNo  String?
+  note         String?
+  createdAt    DateTime          @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([productId, createdAt])
+  @@index([createdAt])
+}

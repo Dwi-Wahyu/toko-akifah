@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+build
+.env
+.env.*
+!.env.example
+.credentials*
+credentials*
+*.swp
+*.swo
+.DS_Store
+.taste-skill
+src/generated
+coverage
+next-env.d.ts
+*.tsbuildinfo
