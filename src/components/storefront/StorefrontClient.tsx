@@ -221,6 +221,7 @@ export function StorefrontClient({
   };
 
   const mapsUrl = `https://www.google.com/maps?q=${settings.latitude},${settings.longitude}`;
+  const mapsEmbedUrl = `https://maps.google.com/maps?q=${settings.latitude},${settings.longitude}&z=16&output=embed`;
   const directWaUrl = `https://wa.me/${normalizeWaPhone(settings.whatsappNumber)}?text=${encodeURIComponent(
     `Halo ${settings.storeName}, saya ingin menanyakan stok barang.`
   )}`;
@@ -696,45 +697,76 @@ export function StorefrontClient({
       {/* DARK CHOCOLATE FOOTER */}
       <footer className="bg-inv-bg text-inv-ink py-14 border-t border-inv-line">
         <div className="wrap">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-inv-line">
-            <div className="md:col-span-6">
-              <div className="flex items-center gap-3">
-                <StoreMark inverse />
-                <span className="text-2xl font-medium tracking-[-0.02em]">
-                  {settings.storeName}
-                </span>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-10 border-b border-inv-line items-start">
+            <div className="lg:col-span-4 space-y-6">
+              <div>
+                <div className="flex items-center gap-3">
+                  <StoreMark inverse />
+                  <span className="text-2xl font-medium tracking-[-0.02em]">
+                    {settings.storeName}
+                  </span>
+                </div>
+                <p className="mt-3 text-[15px] text-inv-muted max-w-[38ch]">
+                  {settings.address}, {settings.regency}, {settings.province}.
+                </p>
               </div>
-              <p className="mt-3 text-[15px] text-inv-muted max-w-[42ch]">
-                {settings.address}, {settings.regency}, {settings.province}.
-              </p>
+
+              <div className="grid grid-cols-2 gap-6 text-[15px]">
+                <div className="space-y-2.5">
+                  <p className="text-[13px] font-medium text-inv-muted mb-3">Navigasi</p>
+                  <a href="#katalog" className="block text-inv-ink/90 hover:text-white">
+                    Katalog produk
+                  </a>
+                  <a href="#pilihan" className="block text-inv-ink/90 hover:text-white">
+                    Etalase harian
+                  </a>
+                  <a href="#kunjungi" className="block text-inv-ink/90 hover:text-white">
+                    Kunjungi toko
+                  </a>
+                </div>
+
+                <div className="space-y-2.5">
+                  <p className="text-[13px] font-medium text-inv-muted mb-3">Pengelola</p>
+                  <Link href="/login" className="block text-inv-ink/90 hover:text-white">
+                    Masuk Kasir &amp; Admin
+                  </Link>
+                  <a
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block text-inv-ink/90 hover:text-white"
+                  >
+                    Buka Google Maps
+                  </a>
+                </div>
+              </div>
             </div>
 
-            <div className="md:col-span-3 space-y-2.5 text-[15px]">
-              <p className="text-[13px] font-medium text-inv-muted mb-3">Navigasi</p>
-              <a href="#katalog" className="block text-inv-ink/90 hover:text-white">
-                Katalog produk
-              </a>
-              <a href="#pilihan" className="block text-inv-ink/90 hover:text-white">
-                Etalase harian
-              </a>
-              <a href="#kunjungi" className="block text-inv-ink/90 hover:text-white">
-                Kunjungi toko
-              </a>
-            </div>
-
-            <div className="md:col-span-3 space-y-2.5 text-[15px]">
-              <p className="text-[13px] font-medium text-inv-muted mb-3">Pengelola</p>
-              <Link href="/login" className="block text-inv-ink/90 hover:text-white">
-                Masuk Kasir &amp; Admin
-              </Link>
-              <a
-                href={mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="block text-inv-ink/90 hover:text-white"
-              >
-                Google Maps
-              </a>
+            <div className="lg:col-span-8">
+              <div className="overflow-hidden border border-inv-line bg-inv-surface w-full aspect-[16/9] sm:aspect-[21/9]">
+                <iframe
+                  title={`Peta lokasi ${settings.storeName}`}
+                  src={mapsEmbedUrl}
+                  className="h-full w-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
+              </div>
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-inv-muted">
+                <span className="tabular-nums">
+                  {settings.latitude.toFixed(6)}, {settings.longitude.toFixed(6)}
+                </span>
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-inv-ink/90 hover:text-white transition-colors"
+                >
+                  <MapPin className="h-3.5 w-3.5" />
+                  Buka petunjuk arah di Google Maps
+                </a>
+              </div>
             </div>
           </div>
 
