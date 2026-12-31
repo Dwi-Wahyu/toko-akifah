@@ -4,16 +4,21 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Camera,
   CheckCircle2,
+  CloudOff,
   Package,
   Plus,
+  RefreshCw,
   ShoppingCart,
   Trash2,
+  Wifi,
+  WifiOff,
 } from "lucide-react";
 import {
   Badge,
   Button,
   CurrencyField,
   EmptyState,
+  Modal,
   NumberStepper,
   RadioGroup,
   SearchField,
@@ -21,8 +26,7 @@ import {
   TextField,
   useToast,
 } from "@/components/ui";
-import { formatRupiah } from "@/lib/format";
-import { QrisQrPreview } from "@/components/ui/QrisQrPreview";
+import { formatDateID, formatRupiah, paymentMethodLabel } from "@/lib/format";
 import { BarcodeScannerModal } from "./BarcodeScannerModal";
 import { ReceiptModal, type ReceiptTransaction } from "./ReceiptModal";
 
@@ -63,6 +67,56 @@ interface CartLine {
   qty: number;
 }
 
+interface OfflineTransactionRecord {
+  localId: string;
+  invoiceNo: string;
+  createdAt: string;
+  paymentMethod: "CASH" | "QRIS" | "TRANSFER";
+  paidAmount: number;
+  changeAmount: number;
+  totalAmount: number;
+  customerName: string | null;
+  customerPhone: string | null;
+  items: Array<{
+    productId: string;
+    productName: string;
+    unit: string;
+    qty: number;
+    unitPrice: number;
+    subtotal: number;
+  }>;
+  lastError?: string | null;
+}
+
+const OFFLINE_QUEUE_KEY = "toko_akifah_offline_tx_v1";
+const PRODUCTS_CACHE_KEY = "toko_akifah_pos_products_v1";
+
+function makeOfflineInvoiceNo(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  const rand = Math.floor(1000 + Math.random() * 9000);
+  return `OFF-${y}${m}${d}-${rand}`;
+}
+
+function readOfflineQueue(): OfflineTransactionRecord[] {
+  try {
+    const raw = window.localStorage.getItem(OFFLINE_QUEUE_KEY);
+    return raw ? (JSON.parse(raw) as OfflineTransactionRecord[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeOfflineQueue(queue: OfflineTransactionRecord[]) {
+  try {
+    window.localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function PosClient({
   initialProducts,
   categories,
@@ -84,11 +138,168 @@ export function PosClient({
   const [customerPhone, setCustomerPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const [isOnline, setIsOnline] = useState(true);
+  const [offlineQueue, setOfflineQueue] = useState<OfflineTransactionRecord[]>([]);
+  const [syncing, setSyncing] = useState(false);
+  const [queueModalOpen, setQueueModalOpen] = useState(false);
+
   const [scannerOpen, setScannerOpen] = useState(false);
   const [receiptTx, setReceiptTx] = useState<ReceiptTransaction | null>(null);
   const [cartDrawerMobile, setCartDrawerMobile] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
+
+  // Sync online/offline state, load pending queue, and cache latest products
+  useEffect(() => {
+    const initTimer = window.setTimeout(() => {
+      setIsOnline(navigator.onLine);
+      setOfflineQueue(readOfflineQueue());
+
+      if (initialProducts.length > 0) {
+        try {
+          window.localStorage.setItem(
+            PRODUCTS_CACHE_KEY,
+            JSON.stringify(initialProducts)
+          );
+        } catch {
+          // ignore
+        }
+      } else {
+        try {
+          const cached = window.localStorage.getItem(PRODUCTS_CACHE_KEY);
+          if (cached) setProducts(JSON.parse(cached) as PosProduct[]);
+        } catch {
+          // ignore
+        }
+      }
+    }, 0);
+
+    const handleOnline = () => {
+      setIsOnline(true);
+      showToast("Koneksi kembali online. Anda bisa menekan Sinkronisasi.", "info");
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+      showToast("Mode offline aktif. Transaksi disimpan di perangkat.", "info");
+    };
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    return () => {
+      window.clearTimeout(initTimer);
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+    };
+  }, [initialProducts, showToast]);
+
+  const updateQueue = useCallback((next: OfflineTransactionRecord[]) => {
+    setOfflineQueue(next);
+    writeOfflineQueue(next);
+  }, []);
+
+  const refreshProducts = useCallback(async () => {
+    try {
+      const res = await fetch("/api/products?activeOnly=1");
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json.products) {
+        const mapped = (
+          json.products as Array<
+            Omit<PosProduct, "categoryName"> & { category: { name: string } }
+          >
+        ).map((p) => ({
+          id: p.id,
+          name: p.name,
+          sku: p.sku,
+          barcode: p.barcode,
+          categoryId: p.categoryId,
+          categoryName: p.category.name,
+          unit: p.unit,
+          sellPrice: p.sellPrice,
+          stock: p.stock,
+          minStock: p.minStock,
+          imageUrl: p.imageUrl,
+        }));
+        setProducts(mapped);
+        try {
+          window.localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(mapped));
+        } catch {
+          // ignore
+        }
+      }
+    } catch {
+      // keep local products when offline
+    }
+  }, []);
+
+  const handleSyncQueue = useCallback(async () => {
+    const queue = readOfflineQueue();
+    if (queue.length === 0) {
+      showToast("Tidak ada transaksi lokal yang menunggu sinkronisasi.", "info");
+      return;
+    }
+    if (!navigator.onLine) {
+      showToast("Masih offline. Sambungkan internet untuk sinkronisasi.", "error");
+      return;
+    }
+
+    setSyncing(true);
+    let syncedCount = 0;
+    const remaining: OfflineTransactionRecord[] = [];
+
+    for (const record of queue) {
+      try {
+        const res = await fetch("/api/transactions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            paymentMethod: record.paymentMethod,
+            paidAmount: record.paidAmount,
+            customerName: record.customerName,
+            customerPhone: record.customerPhone,
+            note: `Sinkronisasi offline (${record.invoiceNo})`,
+            items: record.items.map((i) => ({
+              productId: i.productId,
+              qty: i.qty,
+            })),
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok) {
+          remaining.push({
+            ...record,
+            lastError: json.error || "Gagal disinkronkan ke server.",
+          });
+        } else {
+          syncedCount++;
+        }
+      } catch {
+        remaining.push({
+          ...record,
+          lastError: "Koneksi terputus saat sinkronisasi.",
+        });
+      }
+    }
+
+    updateQueue(remaining);
+    setSyncing(false);
+
+    if (syncedCount > 0) {
+      await refreshProducts();
+    }
+
+    if (remaining.length === 0) {
+      showToast(`${syncedCount} transaksi berhasil disinkronkan ke server.`, "success");
+      setQueueModalOpen(false);
+    } else if (syncedCount > 0) {
+      showToast(
+        `${syncedCount} berhasil, ${remaining.length} gagal disinkronkan. Periksa detail antrean.`,
+        "info"
+      );
+    } else {
+      showToast("Belum ada transaksi yang berhasil disinkronkan.", "error");
+    }
+  }, [refreshProducts, showToast, updateQueue]);
 
   const addProduct = useCallback(
     (product: PosProduct) => {
@@ -157,7 +368,6 @@ export function PosClient({
           target.tagName === "TEXTAREA" ||
           target.isContentEditable);
 
-      // Hotkey "/" to focus search
       if (!isEditable && e.key === "/") {
         e.preventDefault();
         searchRef.current?.focus();
@@ -240,9 +450,82 @@ export function PosClient({
     );
   };
 
+  const saveLocally = (
+    effectivePaid: number,
+    effectiveChange: number
+  ): ReceiptTransaction => {
+    const invoiceNo = makeOfflineInvoiceNo();
+    const createdAt = new Date().toISOString();
+    const items = cart.map((i) => ({
+      productId: i.productId,
+      productName: i.name,
+      unit: i.unit,
+      qty: i.qty,
+      unitPrice: i.sellPrice,
+      subtotal: i.qty * i.sellPrice,
+    }));
+
+    const localRecord: OfflineTransactionRecord = {
+      localId: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      invoiceNo,
+      createdAt,
+      paymentMethod,
+      paidAmount: effectivePaid,
+      changeAmount: effectiveChange,
+      totalAmount,
+      customerName: customerName.trim() || null,
+      customerPhone: customerPhone.trim() || null,
+      items,
+    };
+
+    const nextQueue = [localRecord, ...readOfflineQueue()];
+    updateQueue(nextQueue);
+
+    // Reduce cached product stock immediately
+    const soldMap = new Map(cart.map((i) => [i.productId, i.qty]));
+    setProducts((prev) => {
+      const nextProducts = prev.map((p) => {
+        const sold = soldMap.get(p.id);
+        return sold ? { ...p, stock: Math.max(0, p.stock - sold) } : p;
+      });
+      try {
+        window.localStorage.setItem(
+          PRODUCTS_CACHE_KEY,
+          JSON.stringify(nextProducts)
+        );
+      } catch {
+        // ignore
+      }
+      return nextProducts;
+    });
+
+    return {
+      id: localRecord.localId,
+      invoiceNo,
+      createdAt,
+      paymentMethod,
+      totalAmount,
+      paidAmount: effectivePaid,
+      changeAmount: effectiveChange,
+      customerName: localRecord.customerName,
+      customerPhone: localRecord.customerPhone,
+      items: items.map((it, idx) => ({
+        id: `${localRecord.localId}-${idx}`,
+        productName: it.productName,
+        unit: it.unit,
+        qty: it.qty,
+        unitPrice: it.unitPrice,
+        subtotal: it.subtotal,
+      })),
+    };
+  };
+
   const handleCheckout = async () => {
     if (cart.length === 0) return;
     const effectivePaid = paymentMethod === "CASH" ? paidAmount : totalAmount;
+    const effectiveChange =
+      paymentMethod === "CASH" ? Math.max(0, effectivePaid - totalAmount) : 0;
+
     if (paymentMethod === "CASH" && effectivePaid < totalAmount) {
       showToast("Nominal uang tunai kurang dari total belanja.", "error");
       return;
@@ -250,42 +533,16 @@ export function PosClient({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/transactions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          paymentMethod,
-          paidAmount: effectivePaid,
-          customerName: customerName.trim() || null,
-          customerPhone: customerPhone.trim() || null,
-          items: cart.map((i) => ({ productId: i.productId, qty: i.qty })),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Gagal memproses transaksi.");
-      }
-
-      // Reduce local product stocks immediately
-      const soldMap = new Map(cart.map((i) => [i.productId, i.qty]));
-      setProducts((prev) =>
-        prev.map((p) => {
-          const sold = soldMap.get(p.id);
-          return sold ? { ...p, stock: Math.max(0, p.stock - sold) } : p;
-        })
-      );
-
+      const localReceipt = saveLocally(effectivePaid, effectiveChange);
       setCart([]);
       setPaidAmount(0);
       setCustomerName("");
       setCustomerPhone("");
       setCartDrawerMobile(false);
-      setReceiptTx(data.transaction as ReceiptTransaction);
-      showToast(`Transaksi ${data.transaction.invoiceNo} berhasil.`, "success");
-    } catch (err) {
+      setReceiptTx(localReceipt);
       showToast(
-        err instanceof Error ? err.message : "Gagal menyimpan transaksi.",
-        "error"
+        `Transaksi ${localReceipt.invoiceNo} tersimpan di lokal. Tekan Sinkronisasi saat online.`,
+        "success"
       );
     } finally {
       setSubmitting(false);
@@ -392,12 +649,8 @@ export function PosClient({
         )}
 
         {paymentMethod === "QRIS" && (
-          <div className="rounded-[4px] border border-[var(--line)] bg-elevated p-3 text-center">
-            <QrisQrPreview
-              qrisString={settings.qrisString}
-              fallbackImageUrl={settings.qrisImageUrl}
-              size={150}
-            />
+          <div className="rounded-[4px] border border-[var(--line)] bg-elevated p-2.5 text-[12px] text-muted leading-snug">
+            Pastikan pembayaran QRIS sudah masuk sebelum menyimpan transaksi.
           </div>
         )}
 
@@ -469,21 +722,56 @@ export function PosClient({
         <div className="px-4 md:px-6 py-4 border-b border-[var(--line)] bg-bg space-y-3 shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-ink leading-tight">
-                Kasir POS
-              </h1>
+              <div className="flex items-center gap-2">
+                <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-ink leading-tight">
+                  Kasir POS
+                </h1>
+                <Badge tone={isOnline ? "success" : "warning"}>
+                  {isOnline ? (
+                    <span className="inline-flex items-center gap-1">
+                      <Wifi className="h-3 w-3" /> Online
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1">
+                      <WifiOff className="h-3 w-3" /> Offline
+                    </span>
+                  )}
+                </Badge>
+              </div>
               <p className="text-[13px] text-muted">
-                Ketik nama/SKU, tekan Enter untuk barcode USB, atau gunakan kamera.
+                Transaksi disimpan lokal dulu, lalu klik Sinkronisasi untuk mengirim ke server.
               </p>
             </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setScannerOpen(true)}
-            >
-              <Camera className="h-4 w-4" />
-              Scan kamera
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {offlineQueue.length > 0 && (
+                <Button
+                  variant="subtle"
+                  size="sm"
+                  onClick={() => setQueueModalOpen(true)}
+                >
+                  <CloudOff className="h-4 w-4 text-warning" />
+                  <span className="tabular-nums">{offlineQueue.length} lokal</span>
+                </Button>
+              )}
+              <Button
+                variant={offlineQueue.length > 0 ? "primary" : "secondary"}
+                size="sm"
+                loading={syncing}
+                disabled={offlineQueue.length === 0 || !isOnline}
+                onClick={() => void handleSyncQueue()}
+              >
+                <RefreshCw className="h-4 w-4" />
+                Sinkronisasi
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setScannerOpen(true)}
+              >
+                <Camera className="h-4 w-4" />
+                Scan kamera
+              </Button>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-[1fr_200px] gap-2.5">
@@ -626,6 +914,63 @@ export function PosClient({
           </div>
         </div>
       )}
+
+      {/* Pending Offline Queue Modal */}
+      <Modal
+        open={queueModalOpen}
+        onClose={() => setQueueModalOpen(false)}
+        title="Antrean transaksi lokal"
+        description={`${offlineQueue.length} transaksi belum dikirim ke database server`}
+        size="md"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setQueueModalOpen(false)}>
+              Tutup
+            </Button>
+            <Button
+              variant="primary"
+              loading={syncing}
+              disabled={offlineQueue.length === 0 || !isOnline}
+              onClick={() => void handleSyncQueue()}
+            >
+              <RefreshCw className="h-4 w-4" />
+              Sinkronisasi sekarang
+            </Button>
+          </>
+        }
+      >
+        {offlineQueue.length === 0 ? (
+          <p className="text-sm text-muted py-6 text-center">
+            Semua transaksi sudah tersinkronisasi.
+          </p>
+        ) : (
+          <ul className="divide-y divide-[var(--line)]">
+            {offlineQueue.map((rec) => (
+              <li key={rec.localId} className="py-3 first:pt-0 space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-ink tabular-nums text-sm">
+                    {rec.invoiceNo}
+                  </span>
+                  <Badge tone="warning">
+                    {paymentMethodLabel(rec.paymentMethod)}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between text-[13px] text-muted tabular-nums">
+                  <span>
+                    {formatDateID(rec.createdAt, true)} &middot; {rec.items.length} item
+                  </span>
+                  <span className="font-semibold text-ink">
+                    {formatRupiah(rec.totalAmount)}
+                  </span>
+                </div>
+                {rec.lastError && (
+                  <p className="text-[12px] text-danger">{rec.lastError}</p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Modal>
 
       <BarcodeScannerModal
         open={scannerOpen}
