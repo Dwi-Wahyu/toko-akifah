@@ -10,4 +10,5 @@ export { Modal, Drawer, ConfirmDialog } from "./Overlay";
 export { ToastProvider, useToast } from "./Toast";
 export { Badge, SegmentedTabs, EmptyState } from "./Primitives";
 export { QrisQrPreview } from "./QrisQrPreview";
+export { Skeleton } from "./Skeleton";
 export { cn } from "./cn";

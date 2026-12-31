@@ -55,6 +55,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         disabled={disabled || loading}
+        aria-busy={loading || undefined}
         className={cn(
           base,
           variants[variant],
@@ -64,8 +65,14 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         )}
         {...props}
       >
-        {loading && <Loader2 className="h-4 w-4 animate-spin shrink-0" />}
-        {children}
+        {loading ? (
+          <Loader2
+            className="h-4.5 w-4.5 animate-spin shrink-0"
+            aria-label="Memuat..."
+          />
+        ) : (
+          children
+        )}
       </button>
     );
   }

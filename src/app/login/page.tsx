@@ -67,11 +67,8 @@ export default function LoginPage() {
         </div>
 
         <main id="main-content" className="w-full max-w-md mx-auto py-12">
-          <div className="flex items-center gap-2.5 mb-6">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-[4px] border border-[var(--line-strong)] bg-elevated font-semibold text-sm text-accent">
-              TA
-            </span>
-            <span className="text-lg font-semibold tracking-[-0.02em] text-ink">
+          <div className="mb-6">
+            <span className="text-xl font-semibold tracking-[-0.02em] text-ink">
               TOKO AKIFAH
             </span>
           </div>

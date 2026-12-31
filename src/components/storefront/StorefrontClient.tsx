@@ -73,21 +73,6 @@ interface CartItem {
 
 const CART_STORAGE_KEY = "toko_akifah_wa_cart_v1";
 
-function StoreMark({ inverse = false }: { inverse?: boolean }) {
-  return (
-    <span
-      className={`inline-flex h-8 w-8 items-center justify-center rounded-[4px] border font-semibold text-sm tracking-tight shrink-0 ${
-        inverse
-          ? "border-inv-line bg-inv-surface text-inv-ink"
-          : "border-[var(--line-strong)] bg-elevated text-accent"
-      }`}
-      aria-hidden="true"
-    >
-      TA
-    </span>
-  );
-}
-
 export function StorefrontClient({
   settings,
   categories,
@@ -241,10 +226,9 @@ export function StorefrontClient({
         <div className="wrap h-full flex items-center justify-between gap-4">
           <Link
             href="#top"
-            className="flex items-center gap-2.5 text-ink no-underline group shrink-0"
+            className="flex items-center text-ink no-underline group shrink-0"
           >
-            <StoreMark />
-            <span className="text-[18px] font-semibold tracking-[-0.02em]">
+            <span className="text-[19px] font-semibold tracking-[-0.02em]">
               {settings.storeName}
             </span>
           </Link>
@@ -310,7 +294,7 @@ export function StorefrontClient({
 
         {/* Mobile Nav Sheet */}
         {mobileMenuOpen && (
-          <div className="md:hidden fixed inset-x-0 top-[72px] bottom-0 bg-bg border-t border-[var(--line)] z-40 flex flex-col justify-between p-6">
+          <div className="md:hidden fixed inset-x-0 top-[72px] bottom-0 bg-bg border-t border-[var(--line)] z-40 flex flex-col justify-between p-6 anim-overlay">
             <nav className="flex flex-col divide-y divide-[var(--line)]">
               {[
                 { href: "#katalog", label: "Katalog Produk" },
@@ -343,130 +327,58 @@ export function StorefrontClient({
       </header>
 
       <main id="main-content" className="flex-1">
-        {/* HERO SECTION */}
-        <section id="top" className="border-b border-[var(--line)] py-12 md:py-20">
-          <div className="wrap grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-            <div className="lg:col-span-5 hero-enter flex flex-col items-start">
-              <p className="text-[13px] font-medium text-muted mb-4">
-                {settings.address} &middot; {settings.regency}
-              </p>
-              <h1 className="text-[36px] sm:text-[44px] lg:text-[50px] font-normal leading-[1.08] tracking-[-0.03em] text-ink">
-                Belanja harian warga Tonrong Rijang, cukup pesan lewat WhatsApp.
-              </h1>
-              <p className="mt-5 text-[16px] leading-[1.6] text-muted max-w-[46ch]">
-                {settings.tagline} Cek ketersediaan stok sembako, minuman, dan kebutuhan rumah lalu pesan lewat WhatsApp untuk langsung diambil di toko.
-              </p>
-              <p className="mt-4 inline-flex items-center gap-2 text-[14px] font-medium text-ink">
-                <Clock className="h-4 w-4 text-accent shrink-0" />
-                <span>{settings.openingHours}</span>
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3 w-full sm:w-auto">
-                <a href="#katalog" className="w-full sm:w-auto">
-                  <Button variant="primary" size="lg" fullWidth>
-                    Lihat katalog
-                  </Button>
-                </a>
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full sm:w-auto"
-                >
-                  <Button variant="secondary" size="lg" fullWidth>
-                    <MapPin className="h-4 w-4" />
-                    Buka lokasi
-                  </Button>
-                </a>
-              </div>
-            </div>
-
-            <div className="lg:col-span-7 hero-enter">
-              <div className="overflow-hidden bg-surface border border-[var(--line)] aspect-[16/10] w-full group">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={settings.heroImageUrl || "/images/hero-store.jpg"}
-                  alt={`Suasana rak dan etalase ${settings.storeName}`}
-                  className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ETALASE / AISLES BAND */}
+        {/* HERO SECTION — Full Background Image with Black Overlay & Centered Content */}
         <section
-          id="pilihan"
-          className="bg-surface border-b border-[var(--line)] py-16 md:py-24"
+          id="top"
+          className="relative border-b border-[var(--line)] min-h-[520px] sm:min-h-[580px] flex items-center justify-center overflow-hidden bg-inv-bg"
         >
-          <div className="wrap">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
-              <h2 className="text-[28px] md:text-[34px] font-normal tracking-[-0.025em] leading-[1.15] text-ink max-w-[24ch]">
-                Rak kebutuhan pokok, minuman, dan jajanan harian.
-              </h2>
-              <p className="text-[15px] text-muted max-w-[40ch]">
-                Harga rapi mengikuti kasir toko. Pesanan WhatsApp langsung disiapkan dari etalase yang sama.
-              </p>
-            </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={settings.heroImageUrl || "/images/hero-store.jpg"}
+            alt={`Suasana rak dan etalase ${settings.storeName}`}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div
+            className="absolute inset-0 bg-black/60"
+            aria-hidden="true"
+          />
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {[
-                {
-                  title: "Sembako & dapur",
-                  desc: "Beras pulen, minyak goreng, gula pasir, telur ayam, dan bumbu masak rumah tangga.",
-                  image: "/images/staples.jpg",
-                  alt: "Sembako harian berupa beras, telur, dan minyak goreng",
-                  catMatch: "sembako",
-                },
-                {
-                  title: "Minuman segar",
-                  desc: "Air mineral botol maupun galon, teh kemasan, serta susu untuk stok di rumah.",
-                  image: "/images/drinks.jpg",
-                  alt: "Rak minuman botol tertata rapi",
-                  catMatch: "minuman",
-                },
-                {
-                  title: "Snack, kopi & teh",
-                  desc: "Biskuit, keripik, wafer, kopi bubuk, dan teh celup untuk teman santai sore.",
-                  image: "/images/snacks.jpg",
-                  alt: "Aneka biskuit, keripik, dan kopi di rak kayu",
-                  catMatch: "snack",
-                },
-              ].map((tile) => {
-                const targetCat = categories.find((c) =>
-                  c.slug.includes(tile.catMatch)
-                );
-                return (
-                  <button
-                    key={tile.title}
-                    type="button"
-                    onClick={() => {
-                      if (targetCat) setSelectedCategory(targetCat.id);
-                      document
-                        .getElementById("katalog")
-                        ?.scrollIntoView({ behavior: "smooth" });
-                    }}
-                    className="group text-left flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
-                  >
-                    <div className="overflow-hidden bg-bg border border-[var(--line)] aspect-[4/3] w-full">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={tile.image}
-                        alt={tile.alt}
-                        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-                      />
-                    </div>
-                    <div className="pt-4 flex items-center justify-between gap-2">
-                      <h3 className="text-[19px] font-medium text-ink">
-                        {tile.title}
-                      </h3>
-                      <ArrowUpRight className="h-4.5 w-4.5 text-muted group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                    </div>
-                    <p className="mt-1.5 text-[15px] text-muted leading-relaxed">
-                      {tile.desc}
-                    </p>
-                  </button>
-                );
-              })}
+          <div className="relative z-10 wrap py-20 md:py-28 text-center hero-enter flex flex-col items-center">
+            <p className="text-[13px] font-medium text-white/80 mb-4">
+              {settings.address} &middot; {settings.regency}
+            </p>
+            <h1 className="text-[36px] sm:text-[46px] lg:text-[54px] font-normal leading-[1.08] tracking-[-0.03em] text-white max-w-[18ch]">
+              Belanja harian warga Tonrong Rijang, cukup pesan lewat WhatsApp.
+            </h1>
+            <p className="mt-5 text-[16px] sm:text-[17px] leading-[1.6] text-white/85 max-w-[52ch]">
+              {settings.tagline} Cek ketersediaan stok sembako, minuman, dan kebutuhan rumah lalu pesan lewat WhatsApp untuk langsung diambil di toko.
+            </p>
+            <p className="mt-4 inline-flex items-center gap-2 text-[14px] font-medium text-white/95">
+              <Clock className="h-4 w-4 text-[#8fd17f] shrink-0" />
+              <span>{settings.openingHours}</span>
+            </p>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3 w-full sm:w-auto">
+              <a href="#katalog" className="w-full sm:w-auto">
+                <Button variant="primary" size="lg" fullWidth>
+                  Lihat katalog
+                </Button>
+              </a>
+              <a
+                href={directWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto"
+              >
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  fullWidth
+                  className="bg-white/15 text-white border-white/40 hover:bg-white/25"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Chat WhatsApp
+                </Button>
+              </a>
             </div>
           </div>
         </section>
@@ -635,6 +547,84 @@ export function StorefrontClient({
           </div>
         </section>
 
+        {/* ETALASE / AISLES BAND */}
+        <section
+          id="pilihan"
+          className="bg-surface border-b border-[var(--line)] py-16 md:py-24"
+        >
+          <div className="wrap">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+              <h2 className="text-[28px] md:text-[34px] font-normal tracking-[-0.025em] leading-[1.15] text-ink max-w-[24ch]">
+                Rak kebutuhan pokok, minuman, dan jajanan harian.
+              </h2>
+              <p className="text-[15px] text-muted max-w-[40ch]">
+                Harga rapi mengikuti kasir toko. Pesanan WhatsApp langsung disiapkan dari etalase yang sama.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                {
+                  title: "Sembako & dapur",
+                  desc: "Beras pulen, minyak goreng, gula pasir, telur ayam, dan bumbu masak rumah tangga.",
+                  image: "/images/staples.jpg",
+                  alt: "Sembako harian berupa beras, telur, dan minyak goreng",
+                  catMatch: "sembako",
+                },
+                {
+                  title: "Minuman segar",
+                  desc: "Air mineral botol maupun galon, teh kemasan, serta susu untuk stok di rumah.",
+                  image: "/images/drinks.jpg",
+                  alt: "Rak minuman botol tertata rapi",
+                  catMatch: "minuman",
+                },
+                {
+                  title: "Snack, kopi & teh",
+                  desc: "Biskuit, keripik, wafer, kopi bubuk, dan teh celup untuk teman santai sore.",
+                  image: "/images/snacks.jpg",
+                  alt: "Aneka biskuit, keripik, dan kopi di rak kayu",
+                  catMatch: "snack",
+                },
+              ].map((tile) => {
+                const targetCat = categories.find((c) =>
+                  c.slug.includes(tile.catMatch)
+                );
+                return (
+                  <button
+                    key={tile.title}
+                    type="button"
+                    onClick={() => {
+                      if (targetCat) setSelectedCategory(targetCat.id);
+                      document
+                        .getElementById("katalog")
+                        ?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    className="group text-left flex flex-col cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+                  >
+                    <div className="overflow-hidden bg-bg border border-[var(--line)] aspect-[4/3] w-full">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={tile.image}
+                        alt={tile.alt}
+                        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                      />
+                    </div>
+                    <div className="pt-4 flex items-center justify-between gap-2">
+                      <h3 className="text-[19px] font-medium text-ink">
+                        {tile.title}
+                      </h3>
+                      <ArrowUpRight className="h-4.5 w-4.5 text-muted group-hover:text-accent group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                    </div>
+                    <p className="mt-1.5 text-[15px] text-muted leading-relaxed">
+                      {tile.desc}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
         {/* KUNJUNGI TOKO */}
         <section id="kunjungi" className="py-16 md:py-24 bg-bg">
           <div className="wrap grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
@@ -700,12 +690,9 @@ export function StorefrontClient({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 pb-10 border-b border-inv-line items-start">
             <div className="lg:col-span-4 space-y-6">
               <div>
-                <div className="flex items-center gap-3">
-                  <StoreMark inverse />
-                  <span className="text-2xl font-medium tracking-[-0.02em]">
-                    {settings.storeName}
-                  </span>
-                </div>
+                <span className="text-2xl font-medium tracking-[-0.02em]">
+                  {settings.storeName}
+                </span>
                 <p className="mt-3 text-[15px] text-inv-muted max-w-[38ch]">
                   {settings.address}, {settings.regency}, {settings.province}.
                 </p>
@@ -736,7 +723,7 @@ export function StorefrontClient({
                     rel="noopener noreferrer"
                     className="block text-inv-ink/90 hover:text-white"
                   >
-                    Buka Google Maps
+                    Google Maps
                   </a>
                 </div>
               </div>
@@ -752,20 +739,6 @@ export function StorefrontClient({
                   referrerPolicy="no-referrer-when-downgrade"
                   allowFullScreen
                 />
-              </div>
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-inv-muted">
-                <span className="tabular-nums">
-                  {settings.latitude.toFixed(6)}, {settings.longitude.toFixed(6)}
-                </span>
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-inv-ink/90 hover:text-white transition-colors"
-                >
-                  <MapPin className="h-3.5 w-3.5" />
-                  Buka petunjuk arah di Google Maps
-                </a>
               </div>
             </div>
           </div>

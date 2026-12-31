@@ -609,10 +609,10 @@ export function PosClient({
       {cartDrawerMobile && (
         <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end">
           <div
-            className="absolute inset-0 bg-ink/45"
+            className="absolute inset-0 bg-ink/45 anim-overlay"
             onClick={() => setCartDrawerMobile(false)}
           />
-          <div className="relative h-[88vh] bg-bg rounded-t-[10px] overflow-hidden flex flex-col border-t border-[var(--line-strong)]">
+          <div className="relative h-[88vh] bg-bg rounded-t-[10px] overflow-hidden flex flex-col border-t border-[var(--line-strong)] anim-sheet">
             <div className="flex justify-end px-3 pt-2 bg-elevated">
               <button
                 type="button"

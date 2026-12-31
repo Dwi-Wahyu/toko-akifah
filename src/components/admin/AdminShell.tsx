@@ -71,11 +71,8 @@ export function AdminShell({
   const navContent = (
     <div className="flex flex-col h-full bg-surface border-r border-[var(--line)]">
       <div className="h-[64px] px-4 border-b border-[var(--line)] flex items-center justify-between gap-2 shrink-0">
-        <Link href={user.role === "OWNER" ? "/admin" : "/pos"} className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-[4px] border border-[var(--line-strong)] bg-elevated font-semibold text-xs text-accent shrink-0">
-            TA
-          </span>
-          <span className="text-[15px] font-semibold tracking-[-0.015em] text-ink truncate">
+        <Link href={user.role === "OWNER" ? "/admin" : "/pos"} className="flex items-center min-w-0">
+          <span className="text-[16px] font-semibold tracking-[-0.02em] text-ink truncate">
             {storeName}
           </span>
         </Link>
@@ -159,10 +156,10 @@ export function AdminShell({
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="fixed inset-0 bg-ink/45"
+            className="fixed inset-0 bg-ink/45 anim-overlay"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative w-[260px] max-w-[85vw] h-full z-10">
+          <aside className="relative w-[260px] max-w-[85vw] h-full z-10 anim-sidebar">
             {navContent}
           </aside>
         </div>

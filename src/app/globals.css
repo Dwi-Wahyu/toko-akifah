@@ -137,8 +137,86 @@ input[type="number"] {
   animation: heroEnter 0.55s var(--ease-out) both;
 }
 
+@keyframes overlayFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes drawerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sidebarSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-overlay {
+  animation: overlayFadeIn 0.22s ease-out both;
+}
+
+.anim-modal {
+  animation: modalEnter 0.26s ease-out both;
+}
+
+.anim-drawer {
+  animation: drawerSlideIn 0.28s ease-out both;
+}
+
+.anim-sidebar {
+  animation: sidebarSlideIn 0.26s ease-out both;
+}
+
+.anim-sheet {
+  animation: sheetSlideUp 0.28s ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hero-enter {
+  .hero-enter,
+  .anim-overlay,
+  .anim-modal,
+  .anim-drawer,
+  .anim-sidebar,
+  .anim-sheet {
     animation: none;
   }
   html {
