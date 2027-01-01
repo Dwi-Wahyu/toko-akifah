@@ -163,22 +163,47 @@ export async function updateOutboxError(
 }
 
 export async function pullAllSnapshots(): Promise<void> {
-  const endpoints: Array<{ key: string; url: string }> = [
-    { key: "products", url: "/api/products" },
-    { key: "categories", url: "/api/categories" },
-    { key: "transactions", url: "/api/transactions" },
-    { key: "settings", url: "/api/settings" },
-    { key: "purchases", url: "/api/purchases" },
-    { key: "expenses", url: "/api/expenses" },
-    { key: "opname", url: "/api/opname" },
-  ];
+  // Single batched request replaces 7 parallel API calls to avoid exhausting DB connections
+  try {
+    const res = await fetch("/api/sync", { credentials: "same-origin" });
+    if (!res.ok) return;
+    const json = (await res.json()) as {
+      settings?: unknown;
+      categories?: unknown;
+      products?: unknown;
+      transactions?: unknown;
+      purchases?: unknown;
+      expenses?: unknown;
+      opname?: unknown;
+    };
 
-  await Promise.allSettled(
-    endpoints.map(async ({ key, url }) => {
-      const res = await fetch(url, { credentials: "same-origin" });
-      if (!res.ok) return;
-      const json = await res.json();
-      await saveSnapshot(key, json);
-    })
-  );
+    const tasks: Array<Promise<void>> = [];
+    if (json.settings !== undefined) {
+      tasks.push(saveSnapshot("settings", { settings: json.settings }));
+    }
+    if (json.categories !== undefined) {
+      tasks.push(saveSnapshot("categories", { categories: json.categories }));
+    }
+    if (json.products !== undefined) {
+      tasks.push(saveSnapshot("products", { products: json.products }));
+    }
+    if (json.transactions !== undefined) {
+      tasks.push(
+        saveSnapshot("transactions", { transactions: json.transactions })
+      );
+    }
+    if (json.purchases !== undefined) {
+      tasks.push(saveSnapshot("purchases", { purchases: json.purchases }));
+    }
+    if (json.expenses !== undefined) {
+      tasks.push(saveSnapshot("expenses", { expenses: json.expenses }));
+    }
+    if (json.opname !== undefined) {
+      tasks.push(saveSnapshot("opname", json.opname));
+    }
+
+    await Promise.all(tasks);
+  } catch {
+    // keep existing offline snapshots
+  }
 }

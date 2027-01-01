@@ -29,7 +29,7 @@ interface OfflineSyncContextValue {
   ) => Promise<OutboxRecord>;
   syncAll: () => Promise<{ synced: number; failed: number }>;
   removePending: (localId: string) => Promise<void>;
-  refreshSnapshots: () => Promise<void>;
+  refreshSnapshots: (force?: boolean) => Promise<void>;
   openQueueModal: () => void;
 }
 
@@ -71,8 +71,27 @@ export function OfflineSyncProvider({
     setOutbox(rows);
   }, []);
 
-  const refreshSnapshots = useCallback(async () => {
+  const refreshSnapshots = useCallback(async (force = false) => {
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
+
+    // Throttle background refreshes to once every 2 minutes to avoid bursting serverless DB
+    const THROTTLE_KEY = "akifah_last_bg_sync";
+    const NOW = Date.now();
+    if (!force) {
+      try {
+        const last = Number(window.sessionStorage.getItem(THROTTLE_KEY) || "0");
+        if (NOW - last < 120_000) return;
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    try {
+      window.sessionStorage.setItem(THROTTLE_KEY, String(NOW));
+    } catch {
+      // ignore storage errors
+    }
+
     await pullAllSnapshots();
     if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
       navigator.serviceWorker.controller.postMessage({ type: "WARM_PAGES" });

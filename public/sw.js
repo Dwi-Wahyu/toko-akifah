@@ -1,5 +1,5 @@
-const CACHE_NAME = "toko-akifah-v3";
-const PAGE_CACHE = "toko-akifah-pages-v3";
+const CACHE_NAME = "toko-akifah-v4";
+const PAGE_CACHE = "toko-akifah-pages-v4";
 const OFFLINE_URL = "/offline.html";
 
 const PRECACHE_ASSETS = [
@@ -38,7 +38,10 @@ const PRECACHE_ASSETS = [
   "/images/products/kbr-002.jpg",
 ];
 
-const PRECACHE_PAGES = [
+// On install only warm public pages (authenticated pages are warmed sequentially after login)
+const PUBLIC_PAGES = ["/", "/login"];
+
+const ALL_APP_PAGES = [
   "/",
   "/login",
   "/pos",
@@ -51,10 +54,14 @@ const PRECACHE_PAGES = [
   "/admin/settings",
 ];
 
-async function warmPages(urls) {
-  const cache = await caches.open(PAGE_CACHE);
-  await Promise.allSettled(
-    urls.map(async (url) => {
+let isWarming = false;
+
+async function warmPagesSequentially(urls) {
+  if (isWarming) return;
+  isWarming = true;
+  try {
+    const cache = await caches.open(PAGE_CACHE);
+    for (const url of urls) {
       try {
         const res = await fetch(url, {
           credentials: "same-origin",
@@ -66,8 +73,12 @@ async function warmPages(urls) {
       } catch {
         // skip pages that fail while offline/unauthenticated
       }
-    })
-  );
+      // Small breather between pages prevents bursting serverless DB connections
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  } finally {
+    isWarming = false;
+  }
 }
 
 self.addEventListener("install", (event) => {
@@ -78,7 +89,7 @@ self.addEventListener("install", (event) => {
         .then((cache) =>
           Promise.allSettled(PRECACHE_ASSETS.map((url) => cache.add(url)))
         ),
-      warmPages(PRECACHE_PAGES),
+      warmPagesSequentially(PUBLIC_PAGES),
     ]).then(() => self.skipWaiting())
   );
 });
@@ -99,8 +110,8 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("message", (event) => {
   if (event.data && event.data.type === "WARM_PAGES") {
-    const urls = Array.isArray(event.data.urls) ? event.data.urls : PRECACHE_PAGES;
-    event.waitUntil(warmPages(urls));
+    const urls = Array.isArray(event.data.urls) ? event.data.urls : ALL_APP_PAGES;
+    event.waitUntil(warmPagesSequentially(urls));
   }
 });
 
