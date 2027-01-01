@@ -325,8 +325,6 @@ export function PosClient({
 
     setSubmitting(true);
     try {
-      const invoiceNo = makeOfflineInvoiceNo();
-      const createdAt = new Date().toISOString();
       const snapshotItems = cart.map((i) => ({
         productId: i.productId,
         productName: i.name,
@@ -336,6 +334,65 @@ export function PosClient({
         subtotal: i.qty * i.sellPrice,
       }));
 
+      const payload = {
+        paymentMethod,
+        paidAmount: effectivePaid,
+        customerName: customerName.trim() || null,
+        customerPhone: customerPhone.trim() || null,
+        items: snapshotItems.map((i) => ({
+          productId: i.productId,
+          qty: i.qty,
+        })),
+      };
+
+      const applyLocalStockUpdate = async () => {
+        const soldMap = new Map(cart.map((i) => [i.productId, i.qty]));
+        const nextProducts = products.map((p) => {
+          const sold = soldMap.get(p.id);
+          return sold ? { ...p, stock: Math.max(0, p.stock - sold) } : p;
+        });
+        setProducts(nextProducts);
+        await saveSnapshot("pos_products", nextProducts);
+      };
+
+      const resetCheckout = () => {
+        setCart([]);
+        setPaidAmount(0);
+        setCustomerName("");
+        setCustomerPhone("");
+        setCartDrawerMobile(false);
+      };
+
+      // Online: send directly to VPS database immediately
+      if (navigator.onLine) {
+        try {
+          const res = await fetch("/api/transactions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showToast(data.error || "Gagal menyimpan transaksi.", "error");
+            return;
+          }
+
+          await applyLocalStockUpdate();
+          resetCheckout();
+          setReceiptTx(data.transaction as ReceiptTransaction);
+          showToast(
+            `Transaksi ${data.transaction.invoiceNo} berhasil tersinkron.`,
+            "success"
+          );
+          return;
+        } catch {
+          // Network failure while attempting POST -> fall through to offline queue
+        }
+      }
+
+      // Offline fallback: store in local IndexedDB queue for later sync
+      const invoiceNo = makeOfflineInvoiceNo();
+      const createdAt = new Date().toISOString();
       const saved = await enqueue({
         type: "POS_TRANSACTION",
         refNo: invoiceNo,
@@ -344,33 +401,13 @@ export function PosClient({
         endpoint: "/api/transactions",
         method: "POST",
         payload: {
-          paymentMethod,
-          paidAmount: effectivePaid,
-          customerName: customerName.trim() || null,
-          customerPhone: customerPhone.trim() || null,
-          note: `Transaksi POS (${invoiceNo})`,
-          items: snapshotItems.map((i) => ({
-            productId: i.productId,
-            qty: i.qty,
-          })),
+          ...payload,
+          note: `Transaksi offline (${invoiceNo})`,
         },
       });
 
-      // Immediately update local stock snapshot
-      const soldMap = new Map(cart.map((i) => [i.productId, i.qty]));
-      const nextProducts = products.map((p) => {
-        const sold = soldMap.get(p.id);
-        return sold ? { ...p, stock: Math.max(0, p.stock - sold) } : p;
-      });
-      setProducts(nextProducts);
-      await saveSnapshot("pos_products", nextProducts);
-
-      setCart([]);
-      setPaidAmount(0);
-      setCustomerName("");
-      setCustomerPhone("");
-      setCartDrawerMobile(false);
-
+      await applyLocalStockUpdate();
+      resetCheckout();
       setReceiptTx({
         id: saved.localId,
         invoiceNo,
@@ -392,8 +429,8 @@ export function PosClient({
       });
 
       showToast(
-        `Transaksi ${invoiceNo} tersimpan di lokal. Tekan Sinkronisasi saat online.`,
-        "success"
+        `Koneksi terputus — transaksi ${invoiceNo} disimpan lokal. Tekan Sinkronisasi saat online.`,
+        "info"
       );
     } finally {
       setSubmitting(false);
@@ -590,7 +627,7 @@ export function PosClient({
                 </Badge>
               </div>
               <p className="text-[13px] text-muted">
-                Transaksi tersimpan lokal dulu (IndexedDB) dan otomatis masuk antrean sinkronisasi.
+                Transaksi langsung tersinkron saat online; disimpan lokal hanya jika koneksi terputus.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
