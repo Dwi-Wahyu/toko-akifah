@@ -226,8 +226,13 @@ export function StorefrontClient({
         <div className="wrap h-full flex items-center justify-between gap-4">
           <Link
             href="#top"
-            className="flex items-center text-ink no-underline group shrink-0"
+            className="flex items-center gap-2.5 text-ink no-underline group shrink-0"
           >
+            <img
+              src="/logo-akifah-mark.png"
+              alt=""
+              className="h-8 w-8 rounded-[6px] object-cover border border-[var(--line)] shrink-0"
+            />
             <span className="text-[19px] font-semibold tracking-[-0.02em]">
               {settings.storeName}
             </span>
@@ -354,7 +359,7 @@ export function StorefrontClient({
               {settings.tagline} Cek ketersediaan stok sembako, minuman, dan kebutuhan rumah lalu pesan lewat WhatsApp untuk langsung diambil di toko.
             </p>
             <p className="mt-4 inline-flex items-center gap-2 text-[14px] font-medium text-white/95">
-              <Clock className="h-4 w-4 text-[#8fd17f] shrink-0" />
+              <Clock className="h-4 w-4 text-[#7fb3e8] shrink-0" />
               <span>{settings.openingHours}</span>
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3 w-full sm:w-auto">
@@ -391,9 +396,6 @@ export function StorefrontClient({
                 <h2 className="text-[28px] md:text-[34px] font-normal tracking-[-0.025em] leading-[1.15] text-ink">
                   Katalog produk
                 </h2>
-                <p className="mt-2 text-[15px] text-muted">
-                  Pilih barang ke keranjang, lalu kirim daftar pesanan langsung ke WhatsApp toko.
-                </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-[1fr_220px] gap-3 w-full lg:w-auto lg:min-w-[500px]">
@@ -758,7 +760,7 @@ export function StorefrontClient({
             size="lg"
             fullWidth
             onClick={() => setCartOpen(true)}
-            className="justify-between shadow-[0_12px_28px_rgba(42,29,23,0.28)]"
+            className="justify-between shadow-[0_12px_28px_rgba(27,32,48,0.28)]"
           >
             <span className="flex items-center gap-2">
               <ShoppingBag className="h-4.5 w-4.5" />

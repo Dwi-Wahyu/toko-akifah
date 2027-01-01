@@ -292,7 +292,12 @@ export function App() {
     <div className="min-h-screen flex bg-bg text-ink">
       {/* Sidebar */}
       <aside className="w-[240px] shrink-0 bg-surface border-r border-[var(--line)] flex flex-col sticky top-0 h-screen">
-        <div className="h-[60px] px-4 border-b border-[var(--line)] flex items-center justify-between">
+        <div className="h-[60px] px-4 border-b border-[var(--line)] flex items-center gap-2.5">
+          <img
+            src="/logo-akifah-mark.png"
+            alt=""
+            className="h-7 w-7 rounded-[5px] object-cover border border-[var(--line)] shrink-0"
+          />
           <span className="text-[16px] font-semibold tracking-[-0.02em] truncate">
             {settings?.storeName || "TOKO AKIFAH"}
           </span>
@@ -544,12 +549,21 @@ function LoginView({ onLogin }: { onLogin: (user: ApiUser) => void }) {
   return (
     <div className="min-h-screen bg-bg flex items-center justify-center p-6">
       <div className="w-full max-w-md rounded-[8px] border border-[var(--line-strong)] bg-elevated p-8">
-        <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-ink">
-          TOKO AKIFAH Backoffice
-        </h1>
-        <p className="mt-1.5 text-sm text-muted">
-          Aplikasi desktop kasir & manajemen stok (Tauri v2).
-        </p>
+        <div className="flex items-center gap-3">
+          <img
+            src="/logo-akifah-mark.png"
+            alt="TOKO AKIFAH"
+            className="h-10 w-10 rounded-[6px] object-cover border border-[var(--line)] shrink-0"
+          />
+          <div>
+            <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-ink leading-tight">
+              TOKO AKIFAH Backoffice
+            </h1>
+            <p className="mt-0.5 text-sm text-muted">
+              Aplikasi desktop kasir & manajemen stok (Tauri v2).
+            </p>
+          </div>
+        </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <TextField
@@ -674,14 +688,23 @@ function DashboardView() {
         {data && data.daily.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.daily.map((d) => ({ ...d, label: d.date.slice(5) }))}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(42,29,23,0.1)" />
-              <XAxis dataKey="label" tick={{ fill: "#5c4d44", fontSize: 12 }} />
-              <YAxis tick={{ fill: "#5c4d44", fontSize: 12 }} />
-              <Tooltip formatter={(val) => formatRupiah(Number(val || 0))} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(27,32,48,0.1)" />
+              <XAxis dataKey="label" tick={{ fill: "#565a66", fontSize: 12 }} />
+              <YAxis tick={{ fill: "#565a66", fontSize: 12 }} />
+              <Tooltip
+                formatter={(val) => formatRupiah(Number(val || 0))}
+                contentStyle={{
+                  backgroundColor: "#fbfbf9",
+                  border: "1px solid rgba(27,32,48,0.2)",
+                  borderRadius: "4px",
+                  color: "#1b2030",
+                  fontSize: "13px",
+                }}
+              />
               <Legend />
-              <Bar dataKey="omzet" name="Omzet" fill="#456f3a" radius={[3, 3, 0, 0]} />
-              <Bar dataKey="belanja" name="Belanja" fill="#2a1d17" radius={[3, 3, 0, 0]} />
-              <Bar dataKey="beban" name="Beban" fill="#8f5610" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="omzet" name="Omzet" fill="#2456a6" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="belanja" name="Belanja" fill="#1b2030" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="beban" name="Beban" fill="#a86a00" radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         ) : (

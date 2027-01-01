@@ -187,7 +187,7 @@ export function Select({
         </button>
 
         {open && (
-          <div className="absolute z-50 mt-1.5 w-full rounded-[6px] bg-elevated border border-[var(--line-strong)] shadow-[0_12px_30px_rgba(42,29,23,0.12)] overflow-hidden">
+          <div className="absolute z-50 mt-1.5 w-full rounded-[6px] bg-elevated border border-[var(--line-strong)] shadow-[0_12px_30px_rgba(27,32,48,0.12)] overflow-hidden">
             {searchable && (
               <div className="flex items-center gap-2 px-3 py-2 border-b border-[var(--line)] bg-bg/60">
                 <Search className="h-3.5 w-3.5 text-muted shrink-0" />

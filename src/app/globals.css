@@ -1,31 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  /* Palette: green-mat-chocolate (Bone, Green & Chocolate) */
-  --bg: #e5e1d8;
-  --surface: #dad5ca;
-  --surface-elevated: #f3f0e8;
-  --surface-hover: #d1cbc0;
-  --ink: #2a1d17;
-  --muted: #5c4d44;
-  --line: rgba(42, 29, 23, 0.14);
-  --line-strong: rgba(42, 29, 23, 0.28);
+  /* Palette: red-blue-white (Merah, Biru & Putih) */
+  --bg: #f1f0ee;
+  --surface: #e4e3e0;
+  --surface-elevated: #fbfbf9;
+  --surface-hover: #d8d7d3;
+  --ink: #1b2030;
+  --muted: #565a66;
+  --line: rgba(27, 32, 48, 0.14);
+  --line-strong: rgba(27, 32, 48, 0.28);
 
-  --accent: #456f3a;
-  --accent-hover: #36592d;
-  --accent-soft: rgba(69, 111, 58, 0.12);
+  --accent: #2456a6;
+  --accent-hover: #1a3f7d;
+  --accent-soft: rgba(36, 86, 166, 0.12);
   --accent-ink: #ffffff;
 
-  --inv-bg: #2a1d17;
-  --inv-surface: #362720;
-  --inv-ink: #e5e1d8;
-  --inv-muted: #b5aba1;
-  --inv-line: rgba(229, 225, 216, 0.16);
+  --inv-bg: #1b2030;
+  --inv-surface: #262c3e;
+  --inv-ink: #f1f0ee;
+  --inv-muted: #b4b8c4;
+  --inv-line: rgba(241, 240, 238, 0.16);
 
-  --danger: #9e2a2b;
-  --danger-soft: rgba(158, 42, 43, 0.12);
-  --warning: #8f5610;
-  --warning-soft: rgba(143, 86, 16, 0.13);
+  --danger: #b02a2a;
+  --danger-soft: rgba(176, 42, 42, 0.12);
+  --warning: #a86a00;
+  --warning-soft: rgba(168, 106, 0, 0.13);
 
   --r-sm: 4px;
   --r-md: 8px;
@@ -235,12 +235,12 @@ input[type="number"] {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(42, 29, 23, 0.22);
+  background: rgba(27, 32, 48, 0.22);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(42, 29, 23, 0.36);
+  background: rgba(27, 32, 48, 0.36);
 }
 
 /* Thermal receipt print stylesheet */

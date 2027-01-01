@@ -168,7 +168,7 @@ export function DatePicker({
             role="dialog"
             aria-label="Pilih tanggal"
             className={cn(
-              "absolute z-50 mt-1.5 w-[290px] rounded-[6px] bg-elevated border border-[var(--line-strong)] shadow-[0_14px_32px_rgba(42,29,23,0.14)] p-3",
+              "absolute z-50 mt-1.5 w-[290px] rounded-[6px] bg-elevated border border-[var(--line-strong)] shadow-[0_14px_32px_rgba(27,32,48,0.14)] p-3",
               align === "right" ? "right-0" : "left-0"
             )}
           >

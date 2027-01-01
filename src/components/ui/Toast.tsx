@@ -47,14 +47,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           <div
             key={t.id}
             className={cn(
-              "pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-[6px] border shadow-[0_10px_28px_rgba(42,29,23,0.18)] text-sm font-medium",
+              "pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-[6px] border shadow-[0_10px_28px_rgba(27,32,48,0.18)] text-sm font-medium",
               t.kind === "success" && "bg-inv-bg text-inv-ink border-inv-line",
               t.kind === "error" && "bg-danger text-white border-transparent",
               t.kind === "info" && "bg-elevated text-ink border-[var(--line-strong)]"
             )}
           >
             {t.kind === "success" && (
-              <CheckCircle2 className="h-4.5 w-4.5 text-[#8fd17f] shrink-0 mt-0.5" />
+              <CheckCircle2 className="h-4.5 w-4.5 text-[#7fb3e8] shrink-0 mt-0.5" />
             )}
             {t.kind === "error" && (
               <AlertCircle className="h-4.5 w-4.5 text-white shrink-0 mt-0.5" />

@@ -92,7 +92,7 @@ export function BarcodeScannerModal({
             playsInline
           />
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-            <div className="w-[72%] h-[42%] border-2 border-[#8fd17f] rounded-[6px]" />
+            <div className="w-[72%] h-[42%] border-2 border-[#7fb3e8] rounded-[6px]" />
           </div>
         </div>
       )}

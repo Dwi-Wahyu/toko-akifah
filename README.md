@@ -25,7 +25,18 @@ Aplikasi **Point of Sale (POS)**, pencatatan belanja stok & beban operasional, s
 - **Stok Opname & Kartu Stok (`/admin/opname`)** *(Owner)*:
   - Input stok fisik per kategori atau semua produk, lihat selisih otomatis + alasan, terapkan penyesuaian stok sekaligus, serta pantau log mutasi stok.
 - **Pengaturan Toko & Akun (`/admin/settings`)** *(Owner)*:
-  - Edit nama toko, tagline, alamat, koordinat Maps, **nomor WhatsApp**, **jam buka dan tutup**, **QRIS string** (otomatis dirender menjadi kode QR di POS), upload foto hero & QRIS cadangan ke R2, footer struk, dan kelola akun Owner/Kasir.
+  - Edit nama toko, tagline, alamat, koordinat Maps, **nomor WhatsApp**, **jam buka dan tutup**, unggah **gambar QRIS** & foto hero ke R2, footer struk, dan kelola akun Owner/Kasir.
+- **Backoffice Desktop Windows (`.msi`)**:
+  - Aplikasi desktop **Tauri v2** di folder `desktop/` yang terhubung ke `/api/*` via **Bearer token** + CORS (`src/proxy.ts`), berbagi tipe & validasi **`yup`** dari `packages/shared/`.
+  - Installer `.msi` dibangun otomatis di GitHub Actions `windows-latest` (`.github/workflows/desktop-msi.yml`).
+
+## Dokumentasi Lengkap
+
+Seluruh dokumentasi proyek tersimpan rapi di folder [`docs/`](./docs/README.md):
+- [`docs/DESKTOP_BACKOFFICE.md`](./docs/DESKTOP_BACKOFFICE.md) — Tauri v2 desktop, migrasi `yup`, Bearer auth & CORS, dan build Windows `.msi`
+- [`docs/BLUEPRINT.md`](./docs/BLUEPRINT.md) — Blueprint arsitektur & fitur
+- [`docs/COLOR_PALETTE.md`](./docs/COLOR_PALETTE.md) — Sistem palet warna
+- [`docs/PROPOSED_UPDATE_COLOR_PALETTE.md`](./docs/PROPOSED_UPDATE_COLOR_PALETTE.md) — Usulan pembaruan palet warna
 
 ## Setup Lokal
 

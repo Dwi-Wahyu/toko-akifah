@@ -8,6 +8,7 @@ build
 .credentials*
 credentials*
 DEPLOY_LOCAL.md
+docs/DEPLOY_LOCAL.md
 deploy-vps
 deploy-vps.sh
 scripts/deploy*
@@ -24,3 +25,4 @@ desktop/dist
 desktop/node_modules
 desktop/src-tauri/target
 desktop/src-tauri/gen
+msi-output/

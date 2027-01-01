@@ -769,7 +769,7 @@ export function PosClient({
           size="lg"
           fullWidth
           onClick={() => setCartDrawerMobile(true)}
-          className="justify-between shadow-[0_12px_28px_rgba(42,29,23,0.28)]"
+          className="justify-between shadow-[0_12px_28px_rgba(27,32,48,0.28)]"
         >
           <span className="flex items-center gap-2">
             <ShoppingCart className="h-4.5 w-4.5" />

@@ -314,15 +314,15 @@ export function DashboardClient() {
                   }))}
                   margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(42,29,23,0.1)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(27,32,48,0.1)" />
                   <XAxis
                     dataKey="label"
-                    tick={{ fill: "#5c4d44", fontSize: 12 }}
-                    axisLine={{ stroke: "rgba(42,29,23,0.2)" }}
+                    tick={{ fill: "#565a66", fontSize: 12 }}
+                    axisLine={{ stroke: "rgba(27,32,48,0.2)" }}
                     tickLine={false}
                   />
                   <YAxis
-                    tick={{ fill: "#5c4d44", fontSize: 12 }}
+                    tick={{ fill: "#565a66", fontSize: 12 }}
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={(v) =>
@@ -336,17 +336,17 @@ export function DashboardClient() {
                   <Tooltip
                     formatter={(val) => formatRupiah(Number(val || 0))}
                     contentStyle={{
-                      backgroundColor: "#f3f0e8",
-                      border: "1px solid rgba(42,29,23,0.2)",
+                      backgroundColor: "#fbfbf9",
+                      border: "1px solid rgba(27,32,48,0.2)",
                       borderRadius: "4px",
-                      color: "#2a1d17",
+                      color: "#1b2030",
                       fontSize: "13px",
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "12px" }} />
-                  <Bar dataKey="omzet" name="Omzet" fill="#456f3a" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="belanja" name="Belanja Stok" fill="#2a1d17" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="beban" name="Beban Ops" fill="#8f5610" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="omzet" name="Omzet" fill="#2456a6" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="belanja" name="Belanja Stok" fill="#1b2030" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="beban" name="Beban Ops" fill="#a86a00" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             ) : (

@@ -60,7 +60,7 @@ export function Modal({
       />
       <div
         className={cn(
-          "relative w-full rounded-[8px] bg-bg border border-[var(--line-strong)] shadow-[0_24px_60px_rgba(42,29,23,0.22)] flex flex-col max-h-[90vh] anim-modal",
+          "relative w-full rounded-[8px] bg-bg border border-[var(--line-strong)] shadow-[0_24px_60px_rgba(27,32,48,0.22)] flex flex-col max-h-[90vh] anim-modal",
           sizes[size]
         )}
       >
@@ -137,7 +137,7 @@ export function Drawer({
         className="absolute inset-0 bg-ink/45 backdrop-blur-[1px] anim-overlay"
         onClick={onClose}
       />
-      <aside className="relative w-full max-w-md bg-bg border-l border-[var(--line-strong)] h-full flex flex-col shadow-[-16px_0_40px_rgba(42,29,23,0.18)] anim-drawer">
+      <aside className="relative w-full max-w-md bg-bg border-l border-[var(--line-strong)] h-full flex flex-col shadow-[-16px_0_40px_rgba(27,32,48,0.18)] anim-drawer">
         <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-[var(--line)] shrink-0">
           <div>
             <h2 className="text-lg font-semibold text-ink leading-tight">{title}</h2>
