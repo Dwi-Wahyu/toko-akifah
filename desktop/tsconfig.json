@@ -14,7 +14,8 @@
     "paths": {
       "@/*": ["./src/*"],
       "@shared": ["../packages/shared/src/index.ts"],
-      "@shared/*": ["../packages/shared/src/*"]
+      "@shared/*": ["../packages/shared/src/*"],
+      "yup": ["./node_modules/yup"]
     }
   },
   "include": ["src", "../packages/shared/src"]
