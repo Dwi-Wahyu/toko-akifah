@@ -178,15 +178,6 @@ function AdminShellInner({
           </Button>
         </div>
 
-        <Link
-          href="/"
-          target="_blank"
-          className="flex items-center justify-between gap-2 px-3 h-9 rounded-[4px] text-[13px] font-medium text-muted hover:text-ink hover:bg-bg/60 transition-colors"
-        >
-          <span>Lihat landing page</span>
-          <ArrowUpRight className="h-3.5 w-3.5" />
-        </Link>
-
         <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-3">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[13px] font-semibold text-ink truncate">
