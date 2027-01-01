@@ -7,6 +7,11 @@ build
 !.env.example
 .credentials*
 credentials*
+DEPLOY_LOCAL.md
+deploy-vps
+deploy-vps.sh
+scripts/deploy*
+.deploy*
 *.swp
 *.swo
 .DS_Store

@@ -54,7 +54,6 @@ export interface PosStoreSettings {
   storeName: string;
   address: string;
   receiptFooter: string;
-  qrisString: string | null;
   qrisImageUrl: string | null;
   bankInfo: string | null;
 }

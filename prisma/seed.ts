@@ -72,7 +72,6 @@ async function main() {
       closingTime: "21:00",
       openingHours: "Setiap hari, 07.00 – 21.00 WITA",
       heroImageUrl: "/images/hero-store.jpg",
-      qrisString: null,
       bankInfo: "Transfer Bank — silakan ubah nomor rekening di menu Pengaturan Toko.",
       receiptFooter: "Terima kasih sudah berbelanja di TOKO AKIFAH.",
       lowStockThreshold: 5,

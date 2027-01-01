@@ -101,7 +101,6 @@ export const settingsSchema = z.object({
     .regex(/^\d{2}:\d{2}$/, "Format jam tutup harus JJ:MM."),
   openingHours: z.string().trim().min(3).max(160).optional(),
   heroImageUrl: z.string().trim().optional().nullable(),
-  qrisString: z.string().trim().max(2000).optional().nullable(),
   qrisImageUrl: z.string().trim().optional().nullable(),
   bankInfo: z.string().trim().max(300).optional().nullable(),
   receiptFooter: z.string().trim().max(200),

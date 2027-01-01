@@ -40,7 +40,6 @@ export async function PATCH(req: Request) {
       openingHours,
       whatsappNumber: normalizeWaPhone(parsed.data.whatsappNumber),
       heroImageUrl: parsed.data.heroImageUrl || null,
-      qrisString: parsed.data.qrisString?.trim() || null,
       qrisImageUrl: parsed.data.qrisImageUrl || null,
       bankInfo: parsed.data.bankInfo || null,
     };

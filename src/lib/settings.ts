@@ -14,7 +14,6 @@ export const DEFAULT_STORE_SETTINGS = {
   closingTime: "21:00",
   openingHours: "Setiap hari, 07.00 – 21.00 WITA",
   heroImageUrl: "/images/hero-store.jpg",
-  qrisString: null as string | null,
   qrisImageUrl: null as string | null,
   bankInfo: "Transfer Bank — silakan atur nomor rekening di menu Pengaturan Toko.",
   receiptFooter: "Terima kasih sudah berbelanja di TOKO AKIFAH.",

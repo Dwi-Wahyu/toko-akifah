@@ -56,7 +56,6 @@ model StoreSetting {
   closingTime       String   @default("21:00")
   openingHours      String   @default("Setiap hari, 07.00 – 21.00 WITA")
   heroImageUrl      String?  @default("/images/hero-store.jpg")
-  qrisString        String?
   qrisImageUrl      String?
   bankInfo          String?  @default("Transfer Bank — konfirmasi bukti ke kasir / WhatsApp toko.")
   receiptFooter     String   @default("Terima kasih sudah berbelanja di TOKO AKIFAH.")

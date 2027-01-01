@@ -44,7 +44,6 @@ export default async function PosPage() {
           storeName: settings.storeName,
           address: settings.address,
           receiptFooter: settings.receiptFooter,
-          qrisString: settings.qrisString,
           qrisImageUrl: settings.qrisImageUrl,
           bankInfo: settings.bankInfo,
         }}

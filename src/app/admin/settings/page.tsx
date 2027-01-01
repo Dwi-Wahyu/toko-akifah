@@ -39,7 +39,6 @@ export default async function SettingsPage() {
         closingTime: settings.closingTime,
         openingHours: settings.openingHours,
         heroImageUrl: settings.heroImageUrl,
-        qrisString: settings.qrisString,
         qrisImageUrl: settings.qrisImageUrl,
         bankInfo: settings.bankInfo,
         receiptFooter: settings.receiptFooter,

@@ -17,7 +17,6 @@ import {
   useToast,
 } from "@/components/ui";
 import { formatDateID, formatOpeningHours } from "@/lib/format";
-import { QrisQrPreview } from "@/components/ui/QrisQrPreview";
 
 const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
   const h = String(Math.floor(i / 2)).padStart(2, "0");
@@ -39,7 +38,6 @@ export interface SettingsForm {
   closingTime: string;
   openingHours: string;
   heroImageUrl: string | null;
-  qrisString: string | null;
   qrisImageUrl: string | null;
   bankInfo: string | null;
   receiptFooter: string;
@@ -292,33 +290,6 @@ export function SettingsClient({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[var(--line)]">
-            <div className="space-y-3">
-              <TextAreaField
-                label="QRIS String (EMV payload)"
-                rows={4}
-                hint="Tempel string QRIS statis toko Anda (diawali 000201...). Kode QR akan tampil otomatis di kasir POS."
-                value={form.qrisString || ""}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, qrisString: e.target.value }))
-                }
-                placeholder="00020101021126..."
-              />
-            </div>
-            <div className="flex flex-col items-start gap-2">
-              <span className="text-[13px] font-medium text-ink">
-                Pratinjau QRIS aktif
-              </span>
-              <div className="w-full rounded-[6px] border border-[var(--line)] bg-bg/60 p-4 flex items-center justify-center min-h-[168px]">
-                <QrisQrPreview
-                  qrisString={form.qrisString}
-                  fallbackImageUrl={form.qrisImageUrl}
-                  size={150}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3 border-t border-[var(--line)]">
             <FileDropzone
               label="Foto etalase / hero landing page (R2)"
               folder="store"
@@ -326,8 +297,8 @@ export function SettingsClient({
               onChange={(url) => setForm((f) => ({ ...f, heroImageUrl: url }))}
             />
             <FileDropzone
-              label="Gambar QRIS cadangan (opsional, R2)"
-              hint="Dipakai jika QRIS string di atas belum diisi."
+              label="Gambar QRIS toko (R2)"
+              hint="Unggah foto / tangkapan layar QRIS statis toko Anda."
               folder="qris"
               aspect="square"
               value={form.qrisImageUrl}
