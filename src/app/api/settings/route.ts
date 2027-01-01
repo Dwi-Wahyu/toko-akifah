@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiSession } from "@/lib/auth";
-import { settingsSchema } from "@/lib/validators";
+import { settingsSchema, safeValidate } from "@/lib/validators";
 import { getStoreSettings } from "@/lib/settings";
 import { formatOpeningHours, normalizeWaPhone } from "@/lib/format";
 
@@ -22,10 +22,10 @@ export async function PATCH(req: Request) {
 
   try {
     const body = await req.json();
-    const parsed = settingsSchema.safeParse(body);
+    const parsed = safeValidate(settingsSchema, body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Data pengaturan tidak valid." },
+        { error: parsed.error || "Data pengaturan tidak valid." },
         { status: 400 }
       );
     }

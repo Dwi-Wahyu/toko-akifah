@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, requireApiSession } from "@/lib/auth";
-import { userCreateSchema } from "@/lib/validators";
+import { userCreateSchema, safeValidate } from "@/lib/validators";
 
 export async function GET() {
   const auth = await requireApiSession(["OWNER"]);
@@ -32,10 +32,10 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const parsed = userCreateSchema.safeParse(body);
+    const parsed = safeValidate(userCreateSchema, body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Data pengguna tidak valid." },
+        { error: parsed.error || "Data pengguna tidak valid." },
         { status: 400 }
       );
     }

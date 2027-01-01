@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { UserRole } from "@/generated/prisma/client";
 
@@ -99,12 +99,21 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
 }
 
 export async function getSession(): Promise<SessionPayload | null> {
+  // Support Bearer token (used by Tauri v2 desktop app) before falling back to HttpOnly cookie
+  const headerStore = await headers();
+  const authHeader = headerStore.get("authorization");
+  if (authHeader?.toLowerCase().startsWith("bearer ")) {
+    const bearerToken = authHeader.slice(7).trim();
+    const session = verifySessionToken(bearerToken);
+    if (session) return session;
+  }
+
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   return verifySessionToken(token);
 }
 
-export async function setSessionCookie(user: Omit<SessionPayload, "exp">) {
+export async function setSessionCookie(user: Omit<SessionPayload, "exp">): Promise<string> {
   const token = createSessionToken(user);
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, token, {
@@ -114,6 +123,7 @@ export async function setSessionCookie(user: Omit<SessionPayload, "exp">) {
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
   });
+  return token;
 }
 
 export async function clearSessionCookie() {

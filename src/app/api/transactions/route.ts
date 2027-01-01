@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiSession } from "@/lib/auth";
-import { transactionCreateSchema } from "@/lib/validators";
+import { transactionCreateSchema, safeValidate } from "@/lib/validators";
 import { makeDocNo, parseDateEnd, parseDateStart } from "@/lib/format";
 import { PaymentMethod, StockMovementType } from "@/generated/prisma/client";
 
@@ -75,10 +75,10 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const parsed = transactionCreateSchema.safeParse(body);
+    const parsed = safeValidate(transactionCreateSchema, body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Data transaksi tidak valid." },
+        { error: parsed.error || "Data transaksi tidak valid." },
         { status: 400 }
       );
     }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiSession } from "@/lib/auth";
-import { categorySchema } from "@/lib/validators";
+import { categorySchema, safeValidate } from "@/lib/validators";
 import { slugify } from "@/lib/format";
 
 export async function GET() {
@@ -26,10 +26,10 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const parsed = categorySchema.safeParse(body);
+    const parsed = safeValidate(categorySchema, body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Data kategori tidak valid." },
+        { error: parsed.error || "Data kategori tidak valid." },
         { status: 400 }
       );
     }

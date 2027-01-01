@@ -9,6 +9,7 @@ const eslintConfig = defineConfig([
     ".next/**",
     "out/**",
     "build/**",
+    "desktop/**",
     "src/generated/**",
     ".taste-skill/**",
     "next-env.d.ts",

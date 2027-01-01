@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiSession } from "@/lib/auth";
-import { expenseCreateSchema } from "@/lib/validators";
+import { expenseCreateSchema, safeValidate } from "@/lib/validators";
 
 export async function GET() {
   const auth = await requireApiSession(["OWNER"]);
@@ -26,10 +26,10 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const parsed = expenseCreateSchema.safeParse(body);
+    const parsed = safeValidate(expenseCreateSchema, body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Data pengeluaran tidak valid." },
+        { error: parsed.error || "Data pengeluaran tidak valid." },
         { status: 400 }
       );
     }

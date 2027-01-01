@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, requireApiSession } from "@/lib/auth";
-import { userUpdateSchema } from "@/lib/validators";
+import { userUpdateSchema, safeValidate } from "@/lib/validators";
 
 export async function PATCH(
   req: Request,
@@ -15,10 +15,10 @@ export async function PATCH(
 
   try {
     const body = await req.json();
-    const parsed = userUpdateSchema.safeParse(body);
+    const parsed = safeValidate(userUpdateSchema, body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Data tidak valid." },
+        { error: parsed.error || "Data tidak valid." },
         { status: 400 }
       );
     }

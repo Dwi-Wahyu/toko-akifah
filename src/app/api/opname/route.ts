@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiSession } from "@/lib/auth";
-import { opnameCreateSchema } from "@/lib/validators";
+import { opnameCreateSchema, safeValidate } from "@/lib/validators";
 import { makeDocNo } from "@/lib/format";
 import { StockMovementType } from "@/generated/prisma/client";
 
@@ -42,10 +42,10 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const parsed = opnameCreateSchema.safeParse(body);
+    const parsed = safeValidate(opnameCreateSchema, body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Data stok opname tidak valid." },
+        { error: parsed.error || "Data stok opname tidak valid." },
         { status: 400 }
       );
     }

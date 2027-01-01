@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiSession } from "@/lib/auth";
-import { purchaseCreateSchema } from "@/lib/validators";
+import { purchaseCreateSchema, safeValidate } from "@/lib/validators";
 import { makeDocNo } from "@/lib/format";
 import { StockMovementType } from "@/generated/prisma/client";
 
@@ -31,10 +31,10 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const parsed = purchaseCreateSchema.safeParse(body);
+    const parsed = safeValidate(purchaseCreateSchema, body);
     if (!parsed.success) {
       return NextResponse.json(
-        { error: parsed.error.issues[0]?.message || "Data belanja stok tidak valid." },
+        { error: parsed.error || "Data belanja stok tidak valid." },
         { status: 400 }
       );
     }

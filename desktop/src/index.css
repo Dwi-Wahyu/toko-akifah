@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #e5e1d8;
+  --surface: #dad5ca;
+  --surface-elevated: #f3f0e8;
+  --surface-hover: #d1cbc0;
+  --ink: #2a1d17;
+  --muted: #5c4d44;
+  --line: rgba(42, 29, 23, 0.14);
+  --line-strong: rgba(42, 29, 23, 0.28);
+
+  --accent: #456f3a;
+  --accent-hover: #36592d;
+  --accent-soft: rgba(69, 111, 58, 0.12);
+  --accent-ink: #ffffff;
+
+  --inv-bg: #2a1d17;
+  --inv-surface: #362720;
+  --inv-ink: #e5e1d8;
+  --inv-muted: #b5aba1;
+  --inv-line: rgba(229, 225, 216, 0.16);
+
+  --danger: #9e2a2b;
+  --danger-soft: rgba(158, 42, 43, 0.12);
+  --warning: #8f5610;
+  --warning-soft: rgba(143, 86, 16, 0.13);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-elevated: var(--surface-elevated);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-inv-bg: var(--inv-bg);
+  --color-inv-surface: var(--inv-surface);
+  --color-inv-ink: var(--inv-ink);
+  --color-danger: var(--danger);
+  --color-warning: var(--warning);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+@keyframes overlayFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modalEnter {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.anim-overlay { animation: overlayFadeIn 0.2s ease-out both; }
+.anim-modal { animation: modalEnter 0.24s ease-out both; }
+
+@media print {
+  @page { margin: 2mm; }
+  body * { visibility: hidden; }
+  #thermal-receipt-print,
+  #thermal-receipt-print * { visibility: visible; }
+  #thermal-receipt-print {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: 80mm;
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 4mm;
+    font-family: ui-monospace, Menlo, monospace;
+    font-size: 11px;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}
