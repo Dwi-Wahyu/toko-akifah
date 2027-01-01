@@ -18,7 +18,6 @@ import {
   Button,
   CurrencyField,
   EmptyState,
-  Modal,
   NumberStepper,
   RadioGroup,
   SearchField,
@@ -26,7 +25,9 @@ import {
   TextField,
   useToast,
 } from "@/components/ui";
-import { formatDateID, formatRupiah, paymentMethodLabel } from "@/lib/format";
+import { formatRupiah } from "@/lib/format";
+import { readSnapshot, saveSnapshot } from "@/lib/offline-store";
+import { useOfflineSync } from "@/components/pwa/OfflineSyncProvider";
 import { BarcodeScannerModal } from "./BarcodeScannerModal";
 import { ReceiptModal, type ReceiptTransaction } from "./ReceiptModal";
 
@@ -67,30 +68,6 @@ interface CartLine {
   qty: number;
 }
 
-interface OfflineTransactionRecord {
-  localId: string;
-  invoiceNo: string;
-  createdAt: string;
-  paymentMethod: "CASH" | "QRIS" | "TRANSFER";
-  paidAmount: number;
-  changeAmount: number;
-  totalAmount: number;
-  customerName: string | null;
-  customerPhone: string | null;
-  items: Array<{
-    productId: string;
-    productName: string;
-    unit: string;
-    qty: number;
-    unitPrice: number;
-    subtotal: number;
-  }>;
-  lastError?: string | null;
-}
-
-const OFFLINE_QUEUE_KEY = "toko_akifah_offline_tx_v1";
-const PRODUCTS_CACHE_KEY = "toko_akifah_pos_products_v1";
-
 function makeOfflineInvoiceNo(): string {
   const now = new Date();
   const y = now.getFullYear();
@@ -98,23 +75,6 @@ function makeOfflineInvoiceNo(): string {
   const d = String(now.getDate()).padStart(2, "0");
   const rand = Math.floor(1000 + Math.random() * 9000);
   return `OFF-${y}${m}${d}-${rand}`;
-}
-
-function readOfflineQueue(): OfflineTransactionRecord[] {
-  try {
-    const raw = window.localStorage.getItem(OFFLINE_QUEUE_KEY);
-    return raw ? (JSON.parse(raw) as OfflineTransactionRecord[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeOfflineQueue(queue: OfflineTransactionRecord[]) {
-  try {
-    window.localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
-  } catch {
-    // ignore storage errors
-  }
 }
 
 export function PosClient({
@@ -127,6 +87,9 @@ export function PosClient({
   settings: PosStoreSettings;
 }) {
   const { showToast } = useToast();
+  const { isOnline, outbox, syncing, enqueue, syncAll, openQueueModal } =
+    useOfflineSync();
+
   const [products, setProducts] = useState<PosProduct[]>(initialProducts);
   const [search, setSearch] = useState("");
   const [categoryId, setCategoryId] = useState("ALL");
@@ -138,64 +101,30 @@ export function PosClient({
   const [customerPhone, setCustomerPhone] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const [isOnline, setIsOnline] = useState(true);
-  const [offlineQueue, setOfflineQueue] = useState<OfflineTransactionRecord[]>([]);
-  const [syncing, setSyncing] = useState(false);
-  const [queueModalOpen, setQueueModalOpen] = useState(false);
-
   const [scannerOpen, setScannerOpen] = useState(false);
   const [receiptTx, setReceiptTx] = useState<ReceiptTransaction | null>(null);
   const [cartDrawerMobile, setCartDrawerMobile] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // Sync online/offline state, load pending queue, and cache latest products
+  // Cache initial products into IndexedDB snapshot, or restore from snapshot when offline
   useEffect(() => {
-    const initTimer = window.setTimeout(() => {
-      setIsOnline(navigator.onLine);
-      setOfflineQueue(readOfflineQueue());
-
+    let active = true;
+    const syncCache = async () => {
       if (initialProducts.length > 0) {
-        try {
-          window.localStorage.setItem(
-            PRODUCTS_CACHE_KEY,
-            JSON.stringify(initialProducts)
-          );
-        } catch {
-          // ignore
-        }
+        await saveSnapshot("pos_products", initialProducts);
       } else {
-        try {
-          const cached = window.localStorage.getItem(PRODUCTS_CACHE_KEY);
-          if (cached) setProducts(JSON.parse(cached) as PosProduct[]);
-        } catch {
-          // ignore
+        const snap = await readSnapshot<PosProduct[]>("pos_products");
+        if (active && snap?.data?.length) {
+          setProducts(snap.data);
         }
       }
-    }, 0);
-
-    const handleOnline = () => {
-      setIsOnline(true);
-      showToast("Koneksi kembali online. Anda bisa menekan Sinkronisasi.", "info");
     };
-    const handleOffline = () => {
-      setIsOnline(false);
-      showToast("Mode offline aktif. Transaksi disimpan di perangkat.", "info");
-    };
-
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
+    void syncCache();
     return () => {
-      window.clearTimeout(initTimer);
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
+      active = false;
     };
-  }, [initialProducts, showToast]);
-
-  const updateQueue = useCallback((next: OfflineTransactionRecord[]) => {
-    setOfflineQueue(next);
-    writeOfflineQueue(next);
-  }, []);
+  }, [initialProducts]);
 
   const refreshProducts = useCallback(async () => {
     try {
@@ -221,85 +150,19 @@ export function PosClient({
           imageUrl: p.imageUrl,
         }));
         setProducts(mapped);
-        try {
-          window.localStorage.setItem(PRODUCTS_CACHE_KEY, JSON.stringify(mapped));
-        } catch {
-          // ignore
-        }
+        await saveSnapshot("pos_products", mapped);
       }
     } catch {
-      // keep local products when offline
+      // keep local snapshot when offline
     }
   }, []);
 
-  const handleSyncQueue = useCallback(async () => {
-    const queue = readOfflineQueue();
-    if (queue.length === 0) {
-      showToast("Tidak ada transaksi lokal yang menunggu sinkronisasi.", "info");
-      return;
-    }
-    if (!navigator.onLine) {
-      showToast("Masih offline. Sambungkan internet untuk sinkronisasi.", "error");
-      return;
-    }
-
-    setSyncing(true);
-    let syncedCount = 0;
-    const remaining: OfflineTransactionRecord[] = [];
-
-    for (const record of queue) {
-      try {
-        const res = await fetch("/api/transactions", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            paymentMethod: record.paymentMethod,
-            paidAmount: record.paidAmount,
-            customerName: record.customerName,
-            customerPhone: record.customerPhone,
-            note: `Sinkronisasi offline (${record.invoiceNo})`,
-            items: record.items.map((i) => ({
-              productId: i.productId,
-              qty: i.qty,
-            })),
-          }),
-        });
-        const json = await res.json();
-        if (!res.ok) {
-          remaining.push({
-            ...record,
-            lastError: json.error || "Gagal disinkronkan ke server.",
-          });
-        } else {
-          syncedCount++;
-        }
-      } catch {
-        remaining.push({
-          ...record,
-          lastError: "Koneksi terputus saat sinkronisasi.",
-        });
-      }
-    }
-
-    updateQueue(remaining);
-    setSyncing(false);
-
-    if (syncedCount > 0) {
+  const handleSync = async () => {
+    const result = await syncAll();
+    if (result.synced > 0) {
       await refreshProducts();
     }
-
-    if (remaining.length === 0) {
-      showToast(`${syncedCount} transaksi berhasil disinkronkan ke server.`, "success");
-      setQueueModalOpen(false);
-    } else if (syncedCount > 0) {
-      showToast(
-        `${syncedCount} berhasil, ${remaining.length} gagal disinkronkan. Periksa detail antrean.`,
-        "info"
-      );
-    } else {
-      showToast("Belum ada transaksi yang berhasil disinkronkan.", "error");
-    }
-  }, [refreshProducts, showToast, updateQueue]);
+  };
 
   const addProduct = useCallback(
     (product: PosProduct) => {
@@ -450,76 +313,6 @@ export function PosClient({
     );
   };
 
-  const saveLocally = (
-    effectivePaid: number,
-    effectiveChange: number
-  ): ReceiptTransaction => {
-    const invoiceNo = makeOfflineInvoiceNo();
-    const createdAt = new Date().toISOString();
-    const items = cart.map((i) => ({
-      productId: i.productId,
-      productName: i.name,
-      unit: i.unit,
-      qty: i.qty,
-      unitPrice: i.sellPrice,
-      subtotal: i.qty * i.sellPrice,
-    }));
-
-    const localRecord: OfflineTransactionRecord = {
-      localId: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      invoiceNo,
-      createdAt,
-      paymentMethod,
-      paidAmount: effectivePaid,
-      changeAmount: effectiveChange,
-      totalAmount,
-      customerName: customerName.trim() || null,
-      customerPhone: customerPhone.trim() || null,
-      items,
-    };
-
-    const nextQueue = [localRecord, ...readOfflineQueue()];
-    updateQueue(nextQueue);
-
-    // Reduce cached product stock immediately
-    const soldMap = new Map(cart.map((i) => [i.productId, i.qty]));
-    setProducts((prev) => {
-      const nextProducts = prev.map((p) => {
-        const sold = soldMap.get(p.id);
-        return sold ? { ...p, stock: Math.max(0, p.stock - sold) } : p;
-      });
-      try {
-        window.localStorage.setItem(
-          PRODUCTS_CACHE_KEY,
-          JSON.stringify(nextProducts)
-        );
-      } catch {
-        // ignore
-      }
-      return nextProducts;
-    });
-
-    return {
-      id: localRecord.localId,
-      invoiceNo,
-      createdAt,
-      paymentMethod,
-      totalAmount,
-      paidAmount: effectivePaid,
-      changeAmount: effectiveChange,
-      customerName: localRecord.customerName,
-      customerPhone: localRecord.customerPhone,
-      items: items.map((it, idx) => ({
-        id: `${localRecord.localId}-${idx}`,
-        productName: it.productName,
-        unit: it.unit,
-        qty: it.qty,
-        unitPrice: it.unitPrice,
-        subtotal: it.subtotal,
-      })),
-    };
-  };
-
   const handleCheckout = async () => {
     if (cart.length === 0) return;
     const effectivePaid = paymentMethod === "CASH" ? paidAmount : totalAmount;
@@ -533,15 +326,74 @@ export function PosClient({
 
     setSubmitting(true);
     try {
-      const localReceipt = saveLocally(effectivePaid, effectiveChange);
+      const invoiceNo = makeOfflineInvoiceNo();
+      const createdAt = new Date().toISOString();
+      const snapshotItems = cart.map((i) => ({
+        productId: i.productId,
+        productName: i.name,
+        unit: i.unit,
+        qty: i.qty,
+        unitPrice: i.sellPrice,
+        subtotal: i.qty * i.sellPrice,
+      }));
+
+      const saved = await enqueue({
+        type: "POS_TRANSACTION",
+        refNo: invoiceNo,
+        label: `${snapshotItems.length} item (${snapshotItems.reduce((s, i) => s + i.qty, 0)} qty)`,
+        amount: totalAmount,
+        endpoint: "/api/transactions",
+        method: "POST",
+        payload: {
+          paymentMethod,
+          paidAmount: effectivePaid,
+          customerName: customerName.trim() || null,
+          customerPhone: customerPhone.trim() || null,
+          note: `Transaksi POS (${invoiceNo})`,
+          items: snapshotItems.map((i) => ({
+            productId: i.productId,
+            qty: i.qty,
+          })),
+        },
+      });
+
+      // Immediately update local stock snapshot
+      const soldMap = new Map(cart.map((i) => [i.productId, i.qty]));
+      const nextProducts = products.map((p) => {
+        const sold = soldMap.get(p.id);
+        return sold ? { ...p, stock: Math.max(0, p.stock - sold) } : p;
+      });
+      setProducts(nextProducts);
+      await saveSnapshot("pos_products", nextProducts);
+
       setCart([]);
       setPaidAmount(0);
       setCustomerName("");
       setCustomerPhone("");
       setCartDrawerMobile(false);
-      setReceiptTx(localReceipt);
+
+      setReceiptTx({
+        id: saved.localId,
+        invoiceNo,
+        createdAt,
+        paymentMethod,
+        totalAmount,
+        paidAmount: effectivePaid,
+        changeAmount: effectiveChange,
+        customerName: customerName.trim() || null,
+        customerPhone: customerPhone.trim() || null,
+        items: snapshotItems.map((it, idx) => ({
+          id: `${saved.localId}-${idx}`,
+          productName: it.productName,
+          unit: it.unit,
+          qty: it.qty,
+          unitPrice: it.unitPrice,
+          subtotal: it.subtotal,
+        })),
+      });
+
       showToast(
-        `Transaksi ${localReceipt.invoiceNo} tersimpan di lokal. Tekan Sinkronisasi saat online.`,
+        `Transaksi ${invoiceNo} tersimpan di lokal. Tekan Sinkronisasi saat online.`,
         "success"
       );
     } finally {
@@ -739,26 +591,26 @@ export function PosClient({
                 </Badge>
               </div>
               <p className="text-[13px] text-muted">
-                Transaksi disimpan lokal dulu, lalu klik Sinkronisasi untuk mengirim ke server.
+                Transaksi tersimpan lokal dulu (IndexedDB) dan otomatis masuk antrean sinkronisasi.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {offlineQueue.length > 0 && (
+              {outbox.length > 0 && (
                 <Button
                   variant="subtle"
                   size="sm"
-                  onClick={() => setQueueModalOpen(true)}
+                  onClick={openQueueModal}
                 >
                   <CloudOff className="h-4 w-4 text-warning" />
-                  <span className="tabular-nums">{offlineQueue.length} lokal</span>
+                  <span className="tabular-nums">{outbox.length} antrean</span>
                 </Button>
               )}
               <Button
-                variant={offlineQueue.length > 0 ? "primary" : "secondary"}
+                variant={outbox.length > 0 ? "primary" : "secondary"}
                 size="sm"
                 loading={syncing}
-                disabled={offlineQueue.length === 0 || !isOnline}
-                onClick={() => void handleSyncQueue()}
+                disabled={!isOnline}
+                onClick={() => void handleSync()}
               >
                 <RefreshCw className="h-4 w-4" />
                 Sinkronisasi
@@ -914,63 +766,6 @@ export function PosClient({
           </div>
         </div>
       )}
-
-      {/* Pending Offline Queue Modal */}
-      <Modal
-        open={queueModalOpen}
-        onClose={() => setQueueModalOpen(false)}
-        title="Antrean transaksi lokal"
-        description={`${offlineQueue.length} transaksi belum dikirim ke database server`}
-        size="md"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setQueueModalOpen(false)}>
-              Tutup
-            </Button>
-            <Button
-              variant="primary"
-              loading={syncing}
-              disabled={offlineQueue.length === 0 || !isOnline}
-              onClick={() => void handleSyncQueue()}
-            >
-              <RefreshCw className="h-4 w-4" />
-              Sinkronisasi sekarang
-            </Button>
-          </>
-        }
-      >
-        {offlineQueue.length === 0 ? (
-          <p className="text-sm text-muted py-6 text-center">
-            Semua transaksi sudah tersinkronisasi.
-          </p>
-        ) : (
-          <ul className="divide-y divide-[var(--line)]">
-            {offlineQueue.map((rec) => (
-              <li key={rec.localId} className="py-3 first:pt-0 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-ink tabular-nums text-sm">
-                    {rec.invoiceNo}
-                  </span>
-                  <Badge tone="warning">
-                    {paymentMethodLabel(rec.paymentMethod)}
-                  </Badge>
-                </div>
-                <div className="flex items-center justify-between text-[13px] text-muted tabular-nums">
-                  <span>
-                    {formatDateID(rec.createdAt, true)} &middot; {rec.items.length} item
-                  </span>
-                  <span className="font-semibold text-ink">
-                    {formatRupiah(rec.totalAmount)}
-                  </span>
-                </div>
-                {rec.lastError && (
-                  <p className="text-[12px] text-danger">{rec.lastError}</p>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Modal>
 
       <BarcodeScannerModal
         open={scannerOpen}

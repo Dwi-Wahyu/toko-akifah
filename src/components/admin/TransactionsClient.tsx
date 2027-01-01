@@ -20,6 +20,7 @@ import {
   formatRupiah,
   paymentMethodLabel,
 } from "@/lib/format";
+import { readSnapshot, saveSnapshot } from "@/lib/offline-store";
 
 interface TransactionRow extends ReceiptTransaction {
   totalCost: number;
@@ -59,12 +60,20 @@ export function TransactionsClient({
         if (!active) return;
         if (!res.ok) throw new Error(json.error || "Gagal memuat transaksi.");
         setRows(json.transactions || []);
+        await saveSnapshot("transactions", json);
       } catch (err) {
         if (!active) return;
-        showToast(
-          err instanceof Error ? err.message : "Gagal memuat transaksi.",
-          "error"
+        const cached = await readSnapshot<{ transactions?: TransactionRow[] }>(
+          "transactions"
         );
+        if (cached?.data?.transactions) {
+          setRows(cached.data.transactions);
+        } else {
+          showToast(
+            err instanceof Error ? err.message : "Gagal memuat transaksi.",
+            "error"
+          );
+        }
       } finally {
         if (active) setLoading(false);
       }

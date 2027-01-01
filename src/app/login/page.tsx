@@ -120,10 +120,6 @@ export default function LoginPage() {
             </Button>
           </form>
         </main>
-
-        <p className="text-[13px] text-muted text-center lg:text-left">
-          Desa Tonrong Rijang, Kec. Baranti, Kab. Sidenreng Rappang
-        </p>
       </div>
     </div>
   );

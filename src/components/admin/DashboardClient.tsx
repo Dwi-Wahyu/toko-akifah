@@ -32,6 +32,7 @@ import {
   formatRupiah,
   paymentMethodLabel,
 } from "@/lib/format";
+import { readSnapshot, saveSnapshot } from "@/lib/offline-store";
 
 interface DashboardData {
   range: { from: string; to: string };
@@ -100,11 +101,18 @@ export function DashboardClient() {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Gagal memuat dashboard.");
         setData(json as DashboardData);
+        await saveSnapshot(`dashboard_${f}_${t}`, json);
       } catch (err) {
-        showToast(
-          err instanceof Error ? err.message : "Gagal memuat laporan.",
-          "error"
-        );
+        const cached = await readSnapshot<DashboardData>(`dashboard_${f}_${t}`);
+        if (cached) {
+          setData(cached.data);
+          showToast("Menampilkan data dashboard tersimpan (offline).", "info");
+        } else {
+          showToast(
+            err instanceof Error ? err.message : "Gagal memuat laporan.",
+            "error"
+          );
+        }
       } finally {
         setLoading(false);
       }
@@ -121,12 +129,18 @@ export function DashboardClient() {
         if (!active) return;
         if (!res.ok) throw new Error(json.error || "Gagal memuat dashboard.");
         setData(json as DashboardData);
+        await saveSnapshot(`dashboard_${from}_${to}`, json);
       } catch (err) {
         if (!active) return;
-        showToast(
-          err instanceof Error ? err.message : "Gagal memuat laporan.",
-          "error"
-        );
+        const cached = await readSnapshot<DashboardData>(`dashboard_${from}_${to}`);
+        if (cached) {
+          setData(cached.data);
+        } else {
+          showToast(
+            err instanceof Error ? err.message : "Gagal memuat laporan.",
+            "error"
+          );
+        }
       } finally {
         if (active) setLoading(false);
       }

@@ -14,6 +14,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { formatDateID, formatRupiah } from "@/lib/format";
+import { useOfflineSync } from "@/components/pwa/OfflineSyncProvider";
 
 export interface OpnameProduct {
   id: string;
@@ -84,6 +85,7 @@ export function OpnameClient({
   initialMovements: MovementRow[];
 }) {
   const { showToast } = useToast();
+  const { enqueue } = useOfflineSync();
   const [tab, setTab] = useState<"SESSION" | "HISTORY" | "LEDGER">("SESSION");
   const [products, setProducts] = useState<OpnameProduct[]>(initialProducts);
   const [opnames, setOpnames] = useState<OpnameHistoryRow[]>(initialOpnames);
@@ -126,19 +128,24 @@ export function OpnameClient({
   const handleSaveSession = async () => {
     if (visibleProducts.length === 0) return;
     setSaving(true);
+    const payload = {
+      categoryId: categoryId === "ALL" ? null : categoryId,
+      note: sessionNote.trim() || null,
+      items: visibleProducts.map((p) => ({
+        productId: p.id,
+        actualStock: actuals[p.id] ?? p.stock,
+        reason: reasons[p.id]?.trim() || null,
+      })),
+    };
+
     try {
+      if (!navigator.onLine) {
+        throw new TypeError("Offline");
+      }
       const res = await fetch("/api/opname", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          categoryId: categoryId === "ALL" ? null : categoryId,
-          note: sessionNote.trim() || null,
-          items: visibleProducts.map((p) => ({
-            productId: p.id,
-            actualStock: actuals[p.id] ?? p.stock,
-            reason: reasons[p.id]?.trim() || null,
-          })),
-        }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Gagal menyimpan opname.");
@@ -219,10 +226,26 @@ export function OpnameClient({
         "success"
       );
     } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Gagal menyimpan stok opname.",
-        "error"
-      );
+      if (err instanceof TypeError || !navigator.onLine) {
+        const refNo = `OFF-OPN-${Date.now().toString().slice(-6)}`;
+        await enqueue({
+          type: "OPNAME",
+          refNo,
+          label: `Stok opname ${visibleProducts.length} produk`,
+          endpoint: "/api/opname",
+          method: "POST",
+          payload,
+        });
+        showToast(
+          `Sesi opname ${refNo} tersimpan di antrean offline. Sinkronisasi saat online.`,
+          "info"
+        );
+      } else {
+        showToast(
+          err instanceof Error ? err.message : "Gagal menyimpan stok opname.",
+          "error"
+        );
+      }
     } finally {
       setSaving(false);
     }

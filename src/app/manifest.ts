@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "TOKO AKIFAH",
     description:
       "Aplikasi POS kasir offline-ready dan katalog produk WhatsApp TOKO AKIFAH Desa Tonrong Rijang.",
-    start_url: "/pos",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "any",

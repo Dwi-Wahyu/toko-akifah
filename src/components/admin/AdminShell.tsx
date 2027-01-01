@@ -6,19 +6,27 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   ClipboardCheck,
+  CloudOff,
   LayoutDashboard,
   LogOut,
   Menu,
   Package,
   Receipt,
+  RefreshCw,
   Settings,
   ShoppingCart,
   Tags,
   Wallet,
+  Wifi,
+  WifiOff,
   X,
 } from "lucide-react";
 import type { UserRole } from "@/generated/prisma/client";
-import { Badge, cn } from "@/components/ui";
+import { Badge, Button, cn } from "@/components/ui";
+import {
+  OfflineSyncProvider,
+  useOfflineSync,
+} from "@/components/pwa/OfflineSyncProvider";
 
 export interface ShellUser {
   userId: string;
@@ -54,9 +62,28 @@ export function AdminShell({
   storeName?: string;
   children: React.ReactNode;
 }) {
+  return (
+    <OfflineSyncProvider>
+      <AdminShellInner user={user} storeName={storeName}>
+        {children}
+      </AdminShellInner>
+    </OfflineSyncProvider>
+  );
+}
+
+function AdminShellInner({
+  user,
+  storeName = "TOKO AKIFAH",
+  children,
+}: {
+  user: ShellUser;
+  storeName?: string;
+  children: React.ReactNode;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { isOnline, outbox, syncing, syncAll, openQueueModal } = useOfflineSync();
 
   const visibleItems = NAV_ITEMS.filter(
     (item) => !item.ownerOnly || user.role === "OWNER"
@@ -113,6 +140,44 @@ export function AdminShell({
       </nav>
 
       <div className="p-3 border-t border-[var(--line)] space-y-2 shrink-0">
+        {/* Global Offline Sync Widget */}
+        <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-2.5 space-y-2">
+          <div className="flex items-center justify-between gap-2 text-[12px]">
+            <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+              {isOnline ? (
+                <>
+                  <Wifi className="h-3.5 w-3.5 text-accent" /> Online
+                </>
+              ) : (
+                <>
+                  <WifiOff className="h-3.5 w-3.5 text-warning" /> Offline
+                </>
+              )}
+            </span>
+            {outbox.length > 0 && (
+              <button
+                type="button"
+                onClick={openQueueModal}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-warning hover:underline cursor-pointer tabular-nums"
+              >
+                <CloudOff className="h-3 w-3" />
+                {outbox.length} antrean
+              </button>
+            )}
+          </div>
+          <Button
+            variant={outbox.length > 0 ? "primary" : "subtle"}
+            size="sm"
+            fullWidth
+            loading={syncing}
+            disabled={!isOnline}
+            onClick={() => void syncAll()}
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Sinkronisasi
+          </Button>
+        </div>
+
         <Link
           href="/"
           target="_blank"

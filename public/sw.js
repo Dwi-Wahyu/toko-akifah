@@ -1,8 +1,9 @@
-const CACHE_NAME = "toko-akifah-v1";
-const PRECACHE_URLS = [
-  "/",
-  "/pos",
-  "/login",
+const CACHE_NAME = "toko-akifah-v2";
+const PAGE_CACHE = "toko-akifah-pages-v2";
+const OFFLINE_URL = "/offline.html";
+
+const PRECACHE_ASSETS = [
+  OFFLINE_URL,
   "/manifest.webmanifest",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
@@ -12,28 +13,76 @@ const PRECACHE_URLS = [
   "/images/staples.jpg",
   "/images/drinks.jpg",
   "/images/snacks.jpg",
+  "/images/products/smb-001.jpg",
+  "/images/products/smb-002.jpg",
+  "/images/products/smb-003.jpg",
+  "/images/products/smb-004.jpg",
+  "/images/products/smb-005.jpg",
+  "/images/products/bms-001.jpg",
+  "/images/products/bms-002.jpg",
+  "/images/products/bms-003.jpg",
+  "/images/products/bms-004.jpg",
+  "/images/products/bms-005.jpg",
+  "/images/products/mnm-001.jpg",
+  "/images/products/mnm-002.jpg",
+  "/images/products/mnm-003.jpg",
+  "/images/products/mnm-004.jpg",
+  "/images/products/snk-001.jpg",
+  "/images/products/snk-002.jpg",
+  "/images/products/snk-003.jpg",
+  "/images/products/kpt-001.jpg",
+  "/images/products/kpt-002.jpg",
+  "/images/products/prw-001.jpg",
+  "/images/products/prw-002.jpg",
+  "/images/products/kbr-001.jpg",
+  "/images/products/kbr-002.jpg",
+];
+
+const PRECACHE_PAGES = [
+  "/",
+  "/login",
+  "/pos",
+  "/admin",
+  "/admin/products",
+  "/admin/categories",
+  "/admin/purchases",
+  "/admin/opname",
+  "/admin/transactions",
+  "/admin/settings",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) =>
-        Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(url)))
-      )
-      .then(() => self.skipWaiting())
+    Promise.all([
+      caches
+        .open(CACHE_NAME)
+        .then((cache) =>
+          Promise.allSettled(PRECACHE_ASSETS.map((url) => cache.add(url)))
+        ),
+      caches
+        .open(PAGE_CACHE)
+        .then((cache) =>
+          Promise.allSettled(
+            PRECACHE_PAGES.map(async (url) => {
+              const res = await fetch(url, { credentials: "same-origin" });
+              if (res && res.ok && !res.redirected) {
+                await cache.put(url, res);
+              }
+            })
+          )
+        ),
+    ]).then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", (event) => {
+  const allowed = new Set([CACHE_NAME, PAGE_CACHE]);
   event.waitUntil(
     caches
       .keys()
       .then((keys) =>
         Promise.all(
-          keys
-            .filter((key) => key !== CACHE_NAME)
-            .map((key) => caches.delete(key))
+          keys.filter((key) => !allowed.has(key)).map((key) => caches.delete(key))
         )
       )
       .then(() => self.clients.claim())
@@ -47,15 +96,32 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never intercept mutating/dynamic API calls
+  // Never cache API calls in SW (app uses IndexedDB offline-store for full data sync)
   if (url.pathname.startsWith("/api/")) return;
+
+  // Next.js RSC payloads: network-first, fall back gracefully without hijacking to /pos
+  if (request.headers.get("RSC") === "1" || url.searchParams.has("_rsc")) {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(PAGE_CACHE).then((cache) => cache.put(request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
 
   // Static assets: cache-first / stale-while-revalidate
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
     url.pathname.startsWith("/images/") ||
-    url.pathname === "/manifest.webmanifest"
+    url.pathname === "/manifest.webmanifest" ||
+    url.pathname === OFFLINE_URL
   ) {
     event.respondWith(
       caches.match(request).then((cached) => {
@@ -74,23 +140,26 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Page navigations: network-first, fall back to cache when offline
+  // Page navigations: ALWAYS match the EXACT requested route first; NEVER hijack to /pos
   if (request.mode === "navigate") {
+    const pathnameKey = url.pathname;
     event.respondWith(
       fetch(request)
         .then((res) => {
-          if (res && res.ok) {
+          if (res && res.ok && !res.redirected) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            caches.open(PAGE_CACHE).then((cache) => cache.put(pathnameKey, copy));
           }
           return res;
         })
         .catch(async () => {
-          const cached = await caches.match(request);
-          if (cached) return cached;
-          const posFallback = await caches.match("/pos");
-          if (posFallback) return posFallback;
-          return (await caches.match("/")) || new Response("Offline", { status: 503 });
+          const exactPage = await caches.match(pathnameKey, {
+            ignoreSearch: true,
+          });
+          if (exactPage) return exactPage;
+          const offlineFallback = await caches.match(OFFLINE_URL);
+          if (offlineFallback) return offlineFallback;
+          return new Response("Offline", { status: 503 });
         })
     );
   }

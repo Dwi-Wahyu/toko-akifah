@@ -24,6 +24,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { formatDateID, formatDateInputValue, formatRupiah } from "@/lib/format";
+import { useOfflineSync } from "@/components/pwa/OfflineSyncProvider";
 
 export interface PurchaseProductOption {
   id: string;
@@ -83,6 +84,7 @@ export function PurchasesClient({
   initialExpenses: ExpenseRow[];
 }) {
   const { showToast } = useToast();
+  const { enqueue } = useOfflineSync();
   const [tab, setTab] = useState<"PURCHASE" | "EXPENSE">("PURCHASE");
   const [purchases, setPurchases] = useState<PurchaseRow[]>(initialPurchases);
   const [expenses, setExpenses] = useState<ExpenseRow[]>(initialExpenses);
@@ -136,17 +138,22 @@ export function PurchasesClient({
       return;
     }
     setSaving(true);
+    const payload = {
+      supplierName: supplierName.trim() || null,
+      purchasedAt,
+      note: purchaseNote.trim() || null,
+      receiptImageUrl: purchaseReceipt,
+      items: purchaseItems,
+    };
+
     try {
+      if (!navigator.onLine) {
+        throw new TypeError("Offline");
+      }
       const res = await fetch("/api/purchases", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          supplierName: supplierName.trim() || null,
-          purchasedAt,
-          note: purchaseNote.trim() || null,
-          receiptImageUrl: purchaseReceipt,
-          items: purchaseItems,
-        }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Gagal menyimpan belanja.");
@@ -171,10 +178,31 @@ export function PurchasesClient({
         "success"
       );
     } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Gagal menyimpan belanja.",
-        "error"
-      );
+      if (err instanceof TypeError || !navigator.onLine) {
+        const refNo = `OFF-BLJ-${Date.now().toString().slice(-6)}`;
+        const totalAmt = purchaseItems.reduce((s, i) => s + i.qty * i.unitCost, 0);
+        await enqueue({
+          type: "PURCHASE",
+          refNo,
+          label: supplierName.trim()
+            ? `Belanja dari ${supplierName.trim()} (${purchaseItems.length} item)`
+            : `Belanja stok (${purchaseItems.length} item)`,
+          amount: totalAmt,
+          endpoint: "/api/purchases",
+          method: "POST",
+          payload,
+        });
+        setPurchaseOpen(false);
+        showToast(
+          `Belanja ${refNo} tersimpan di antrean offline. Sinkronisasi saat online.`,
+          "info"
+        );
+      } else {
+        showToast(
+          err instanceof Error ? err.message : "Gagal menyimpan belanja.",
+          "error"
+        );
+      }
     } finally {
       setSaving(false);
     }
@@ -186,18 +214,23 @@ export function PurchasesClient({
       return;
     }
     setSaving(true);
+    const expPayload = {
+      category: expCategory,
+      title: expTitle.trim(),
+      amount: expAmount,
+      spentAt: expDate,
+      note: expNote.trim() || null,
+      receiptImageUrl: expReceipt,
+    };
+
     try {
+      if (!navigator.onLine) {
+        throw new TypeError("Offline");
+      }
       const res = await fetch("/api/expenses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          category: expCategory,
-          title: expTitle.trim(),
-          amount: expAmount,
-          spentAt: expDate,
-          note: expNote.trim() || null,
-          receiptImageUrl: expReceipt,
-        }),
+        body: JSON.stringify(expPayload),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Gagal menyimpan pengeluaran.");
@@ -222,10 +255,32 @@ export function PurchasesClient({
       setExpReceipt(null);
       showToast("Pengeluaran operasional dicatat.", "success");
     } catch (err) {
-      showToast(
-        err instanceof Error ? err.message : "Gagal menyimpan pengeluaran.",
-        "error"
-      );
+      if (err instanceof TypeError || !navigator.onLine) {
+        const refNo = `OFF-BBN-${Date.now().toString().slice(-6)}`;
+        await enqueue({
+          type: "EXPENSE",
+          refNo,
+          label: `${expCategory}: ${expTitle.trim()}`,
+          amount: expAmount,
+          endpoint: "/api/expenses",
+          method: "POST",
+          payload: expPayload,
+        });
+        setExpenseOpen(false);
+        setExpTitle("");
+        setExpAmount(0);
+        setExpNote("");
+        setExpReceipt(null);
+        showToast(
+          `Pengeluaran ${refNo} tersimpan di antrean offline. Sinkronisasi saat online.`,
+          "info"
+        );
+      } else {
+        showToast(
+          err instanceof Error ? err.message : "Gagal menyimpan pengeluaran.",
+          "error"
+        );
+      }
     } finally {
       setSaving(false);
     }

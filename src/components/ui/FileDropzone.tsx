@@ -160,9 +160,6 @@ export function FileDropzone({
               <span className="text-sm font-medium text-ink">
                 Klik atau seret foto ke sini
               </span>
-              <span className="text-[12px] text-muted">
-                Otomatis tersimpan di bucket R2
-              </span>
             </>
           )}
         </button>
