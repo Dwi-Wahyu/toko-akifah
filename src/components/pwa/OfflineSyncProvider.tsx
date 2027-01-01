@@ -74,6 +74,9 @@ export function OfflineSyncProvider({
   const refreshSnapshots = useCallback(async () => {
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
     await pullAllSnapshots();
+    if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.controller.postMessage({ type: "WARM_PAGES" });
+    }
     setLastSyncedAt(new Date().toISOString());
   }, []);
 
@@ -175,6 +178,9 @@ export function OfflineSyncProvider({
 
       await loadQueue();
       await pullAllSnapshots();
+      if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: "WARM_PAGES" });
+      }
       setLastSyncedAt(new Date().toISOString());
 
       if (synced > 0 && failed === 0) {

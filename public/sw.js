@@ -1,5 +1,5 @@
-const CACHE_NAME = "toko-akifah-v2";
-const PAGE_CACHE = "toko-akifah-pages-v2";
+const CACHE_NAME = "toko-akifah-v3";
+const PAGE_CACHE = "toko-akifah-pages-v3";
 const OFFLINE_URL = "/offline.html";
 
 const PRECACHE_ASSETS = [
@@ -51,6 +51,25 @@ const PRECACHE_PAGES = [
   "/admin/settings",
 ];
 
+async function warmPages(urls) {
+  const cache = await caches.open(PAGE_CACHE);
+  await Promise.allSettled(
+    urls.map(async (url) => {
+      try {
+        const res = await fetch(url, {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (res && res.ok && !res.redirected) {
+          await cache.put(url, res);
+        }
+      } catch {
+        // skip pages that fail while offline/unauthenticated
+      }
+    })
+  );
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     Promise.all([
@@ -59,18 +78,7 @@ self.addEventListener("install", (event) => {
         .then((cache) =>
           Promise.allSettled(PRECACHE_ASSETS.map((url) => cache.add(url)))
         ),
-      caches
-        .open(PAGE_CACHE)
-        .then((cache) =>
-          Promise.allSettled(
-            PRECACHE_PAGES.map(async (url) => {
-              const res = await fetch(url, { credentials: "same-origin" });
-              if (res && res.ok && !res.redirected) {
-                await cache.put(url, res);
-              }
-            })
-          )
-        ),
+      warmPages(PRECACHE_PAGES),
     ]).then(() => self.skipWaiting())
   );
 });
@@ -89,6 +97,13 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "WARM_PAGES") {
+    const urls = Array.isArray(event.data.urls) ? event.data.urls : PRECACHE_PAGES;
+    event.waitUntil(warmPages(urls));
+  }
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -99,7 +114,7 @@ self.addEventListener("fetch", (event) => {
   // Never cache API calls in SW (app uses IndexedDB offline-store for full data sync)
   if (url.pathname.startsWith("/api/")) return;
 
-  // Next.js RSC payloads: network-first, fall back gracefully without hijacking to /pos
+  // Next.js RSC payloads: network-first, always return a valid Response so Next.js doesn't crash
   if (request.headers.get("RSC") === "1" || url.searchParams.has("_rsc")) {
     event.respondWith(
       fetch(request)
@@ -110,7 +125,11 @@ self.addEventListener("fetch", (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(request))
+        .catch(async () => {
+          const exact = await caches.match(request);
+          if (exact) return exact;
+          return new Response("", { status: 504, statusText: "Offline" });
+        })
     );
     return;
   }
@@ -133,7 +152,7 @@ self.addEventListener("fetch", (event) => {
             }
             return res;
           })
-          .catch(() => cached);
+          .catch(() => cached || new Response("", { status: 504 }));
         return cached || fetched;
       })
     );
