@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "TOKO AKIFAH — Kasir POS & Katalog",
-    short_name: "TOKO AKIFAH",
+    name: "AKIFAH MART — Kasir POS & Katalog",
+    short_name: "AKIFAH MART",
     description:
-      "Aplikasi POS kasir offline-ready dan katalog produk WhatsApp TOKO AKIFAH Desa Tonrong Rijang.",
+      "Aplikasi POS kasir offline-ready dan katalog produk WhatsApp AKIFAH MART Desa Tonrong Rijang.",
     start_url: "/",
     scope: "/",
     display: "standalone",

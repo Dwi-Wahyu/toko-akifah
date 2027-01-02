@@ -1,6 +1,6 @@
 import type { ApiUser } from "@shared";
 
-export const DEFAULT_API_BASE = "https://toko-akifah.dwiwahyu.com";
+export const DEFAULT_API_BASE = "https://akifah-mart.dwiwahyu.com";
 
 const TOKEN_KEY = "akifah_desktop_token";
 const USER_KEY = "akifah_desktop_user";

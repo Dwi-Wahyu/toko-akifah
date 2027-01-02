@@ -24,7 +24,10 @@ export function FieldWrapper({
   children,
 }: FieldWrapperProps) {
   return (
-    <div className={cn("flex flex-col gap-1.5 w-full", className)}>
+    <div
+      data-field-error={error ? "true" : undefined}
+      className={cn("flex flex-col gap-1.5 w-full", className)}
+    >
       {label && (
         <label
           htmlFor={htmlFor}

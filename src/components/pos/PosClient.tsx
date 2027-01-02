@@ -714,40 +714,21 @@ export function PosClient({
                     type="button"
                     disabled={out}
                     onClick={() => addProduct(product)}
-                    className="group text-left flex flex-col border border-[var(--line)] bg-elevated rounded-[6px] overflow-hidden transition-all duration-150 hover:border-accent/60 hover:-translate-y-[1px] active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="group text-left flex flex-col border border-[var(--line)] bg-elevated rounded-[6px] p-3 transition-all duration-150 hover:border-accent/60 hover:-translate-y-[1px] active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
-                    <div className="aspect-[4/3] w-full bg-surface border-b border-[var(--line)] flex items-center justify-center overflow-hidden">
-                      {product.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={product.imageUrl}
-                          alt={product.name}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <Package className="h-7 w-7 text-muted/60 stroke-[1.5]" />
-                      )}
-                    </div>
-                    <div className="p-3 flex flex-col flex-1 w-full">
-                      <div className="flex items-center justify-between gap-1 mb-1">
-                        <span className="text-[11px] font-medium text-muted truncate">
-                          {product.categoryName}
-                        </span>
-                        <Badge tone={out ? "danger" : low ? "warning" : "neutral"}>
-                          {product.stock} {product.unit}
-                        </Badge>
-                      </div>
-                      <p className="text-[14px] font-medium text-ink leading-snug line-clamp-2 flex-1">
-                        {product.name}
-                      </p>
-                      <div className="mt-2 pt-2 border-t border-[var(--line)] flex items-center justify-between">
-                        <span className="text-[15px] font-semibold text-ink tabular-nums">
-                          {formatRupiah(product.sellPrice)}
-                        </span>
-                        <span className="h-6 w-6 rounded-[4px] bg-accent-soft text-accent flex items-center justify-center group-hover:bg-accent group-hover:text-white transition-colors">
-                          <Plus className="h-3.5 w-3.5" />
-                        </span>
-                      </div>
+                    <span className="text-[11px] font-medium text-muted truncate mb-1">
+                      {product.categoryName}
+                    </span>
+                    <p className="text-[14px] font-medium text-ink leading-snug line-clamp-2 flex-1">
+                      {product.name}
+                    </p>
+                    <div className="mt-2 pt-2 border-t border-[var(--line)] flex items-center justify-between gap-2">
+                      <span className="text-[15px] font-semibold text-ink tabular-nums">
+                        {formatRupiah(product.sellPrice)}
+                      </span>
+                      <Badge tone={out ? "danger" : low ? "warning" : "neutral"}>
+                        {product.stock} {product.unit}
+                      </Badge>
                     </div>
                   </button>
                 );

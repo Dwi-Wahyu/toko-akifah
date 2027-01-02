@@ -1,14 +1,15 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Download, Eye, Receipt as ReceiptIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Eye, Receipt as ReceiptIcon } from "lucide-react";
 import {
   Badge,
   Button,
-  DatePicker,
+  DateRangePicker,
   EmptyState,
   SearchField,
   Select,
+  getCurrentMonthRange,
   useToast,
 } from "@/components/ui";
 import {
@@ -42,8 +43,10 @@ export function TransactionsClient({
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [dateRange, setDateRange] = useState(() => getCurrentMonthRange());
+  const { from, to } = dateRange;
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [selected, setSelected] = useState<ReceiptTransaction | null>(null);
 
   useEffect(() => {
@@ -85,6 +88,10 @@ export function TransactionsClient({
   }, [search, paymentMethod, from, to, showToast]);
 
   const totalRevenue = rows.reduce((s, r) => s + r.totalAmount, 0);
+  const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * pageSize;
+  const paginated = rows.slice(pageStart, pageStart + pageSize);
 
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1400px]">
@@ -112,20 +119,29 @@ export function TransactionsClient({
 
       {/* Filters */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-        <div className={isOwner ? "md:col-span-4" : "md:col-span-8"}>
+        <div className={isOwner ? "md:col-span-4" : "md:col-span-6"}>
           <SearchField
-            label="Cari struk / pelanggan"
+            label="Cari ID transaksi / pelanggan"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onClear={() => setSearch("")}
-            placeholder="No struk atau nama..."
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            onClear={() => {
+              setSearch("");
+              setPage(1);
+            }}
+            placeholder="No struk / ID transaksi / nama..."
           />
         </div>
-        <div className={isOwner ? "md:col-span-3" : "md:col-span-4"}>
+        <div className="md:col-span-3">
           <Select
             label="Metode bayar"
             value={paymentMethod}
-            onChange={setPaymentMethod}
+            onChange={(val) => {
+              setPaymentMethod(val);
+              setPage(1);
+            }}
             placeholder="Semua metode"
             clearable
             options={[
@@ -136,29 +152,33 @@ export function TransactionsClient({
             ]}
           />
         </div>
+        <div className={isOwner ? "md:col-span-4" : "md:col-span-3"}>
+          <DateRangePicker
+            label="Rentang tanggal"
+            from={from}
+            to={to}
+            align="right"
+            onChange={(range) => {
+              setDateRange(range);
+              setPage(1);
+            }}
+          />
+        </div>
         {isOwner && (
-          <>
-            <div className="md:col-span-2">
-              <DatePicker label="Dari" value={from} onChange={setFrom} />
-            </div>
-            <div className="md:col-span-2">
-              <DatePicker label="Sampai" value={to} onChange={setTo} align="right" />
-            </div>
-            <div className="md:col-span-1">
-              <Button
-                variant="subtle"
-                fullWidth
-                onClick={() => {
-                  setFrom("");
-                  setTo("");
-                  setPaymentMethod("");
-                  setSearch("");
-                }}
-              >
-                Reset
-              </Button>
-            </div>
-          </>
+          <div className="md:col-span-1">
+            <Button
+              variant="subtle"
+              fullWidth
+              onClick={() => {
+                setDateRange(getCurrentMonthRange());
+                setPaymentMethod("");
+                setSearch("");
+                setPage(1);
+              }}
+            >
+              Reset
+            </Button>
+          </div>
         )}
       </div>
 
@@ -205,7 +225,7 @@ export function TransactionsClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--line)]">
-                {rows.map((tx) => (
+                {paginated.map((tx) => (
                   <tr key={tx.id} className="hover:bg-bg/45">
                     <td className="px-4 py-3 font-medium text-ink whitespace-nowrap tabular-nums">
                       {tx.invoiceNo}
@@ -254,6 +274,58 @@ export function TransactionsClient({
                 ))}
               </tbody>
             </table>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-t border-[var(--line)] bg-surface/50 text-[13px] text-muted">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="tabular-nums">
+                Menampilkan {pageStart + 1}–{Math.min(pageStart + pageSize, rows.length)} dari {rows.length} transaksi
+              </span>
+              <label className="inline-flex items-center gap-1.5">
+                <span>Per halaman</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  aria-label="Jumlah transaksi per halaman"
+                  className="h-8 rounded-[4px] border border-[var(--line-strong)] bg-elevated px-2 text-[13px] text-ink focus:outline-none focus:border-accent"
+                >
+                  {[10, 20, 50, 100].map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={currentPage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Prev
+              </Button>
+              <span className="px-2 tabular-nums text-ink font-medium">
+                {currentPage} / {totalPages}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={currentPage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Next
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </div>
       )}

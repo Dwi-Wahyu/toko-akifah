@@ -11,6 +11,8 @@ import {
   LogOut,
   Menu,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Receipt,
   RefreshCw,
   Settings,
@@ -55,7 +57,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export function AdminShell({
   user,
-  storeName = "TOKO AKIFAH",
+  storeName = "AKIFAH MART",
   children,
 }: {
   user: ShellUser;
@@ -73,7 +75,7 @@ export function AdminShell({
 
 function AdminShellInner({
   user,
-  storeName = "TOKO AKIFAH",
+  storeName = "AKIFAH MART",
   children,
 }: {
   user: ShellUser;
@@ -83,7 +85,21 @@ function AdminShellInner({
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("akifah_sidebar_collapsed") === "1";
+  });
   const { isOnline, outbox, syncing, syncAll, openQueueModal } = useOfflineSync();
+
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("akifah_sidebar_collapsed", next ? "1" : "0");
+      }
+      return next;
+    });
+  };
 
   const visibleItems = NAV_ITEMS.filter(
     (item) => !item.ownerOnly || user.role === "OWNER"
@@ -95,16 +111,36 @@ function AdminShellInner({
     router.refresh();
   };
 
-  const navContent = (
+  const renderNavContent = (collapsed: boolean) => (
     <div className="flex flex-col h-full bg-surface border-r border-[var(--line)]">
-      <div className="h-[68px] px-4 border-b border-[var(--line)] flex items-center justify-between gap-2 shrink-0">
-        <Link
-          href={user.role === "OWNER" ? "/admin" : "/pos"}
-          className="flex items-center min-w-0"
-          aria-label={storeName}
+      <div
+        className={cn(
+          "h-[68px] border-b border-[var(--line)] flex items-center shrink-0",
+          collapsed ? "px-2 justify-center" : "px-4 justify-between gap-2"
+        )}
+      >
+        {!collapsed && (
+          <Link
+            href={user.role === "OWNER" ? "/admin" : "/pos"}
+            className="flex items-center min-w-0"
+            aria-label={storeName}
+          >
+            <BrandWordmark size="md" align="center" />
+          </Link>
+        )}
+        <button
+          type="button"
+          onClick={toggleSidebarCollapsed}
+          aria-label={collapsed ? "Perluas sidebar" : "Minimalkan sidebar"}
+          title={collapsed ? "Perluas sidebar" : "Minimalkan sidebar"}
+          className="hidden lg:flex h-9 w-9 rounded-[4px] items-center justify-center text-muted hover:text-ink hover:bg-bg/70 cursor-pointer shrink-0 transition-colors"
         >
-          <BrandWordmark size="md" align="center" />
-        </Link>
+          {collapsed ? (
+            <PanelLeftOpen className="h-4.5 w-4.5" />
+          ) : (
+            <PanelLeftClose className="h-4.5 w-4.5" />
+          )}
+        </button>
         <button
           type="button"
           onClick={() => setSidebarOpen(false)}
@@ -115,7 +151,7 @@ function AdminShellInner({
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+      <nav className={cn("flex-1 overflow-y-auto space-y-1", collapsed ? "p-2" : "p-3")}>
         {visibleItems.map((item) => {
           const active =
             item.href === "/admin"
@@ -127,78 +163,117 @@ function AdminShellInner({
               key={item.href}
               href={item.href}
               onClick={() => setSidebarOpen(false)}
+              title={collapsed ? item.label : undefined}
+              aria-label={collapsed ? item.label : undefined}
               className={cn(
-                "flex items-center gap-2.5 px-3 h-10 rounded-[4px] text-[14px] font-medium transition-colors",
+                "flex items-center h-10 rounded-[4px] text-[14px] font-medium transition-colors",
+                collapsed ? "justify-center px-0" : "gap-2.5 px-3",
                 active
                   ? "bg-elevated text-accent border border-[var(--line)]"
                   : "text-ink/80 hover:bg-bg/70 hover:text-ink border border-transparent"
               )}
             >
               <Icon className="h-4.5 w-4.5 shrink-0" />
-              <span className="truncate">{item.label}</span>
+              {!collapsed && <span className="truncate">{item.label}</span>}
             </Link>
           );
         })}
       </nav>
 
-      <div className="p-3 border-t border-[var(--line)] space-y-2 shrink-0">
+      <div className={cn("border-t border-[var(--line)] space-y-2 shrink-0", collapsed ? "p-2" : "p-3")}>
         {/* Global Offline Sync Widget */}
-        <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-2.5 space-y-2">
-          <div className="flex items-center justify-between gap-2 text-[12px]">
-            <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+        {collapsed ? (
+          <div className="flex flex-col items-center gap-1.5">
+            <div
+              title={isOnline ? "Online" : "Offline"}
+              className="h-9 w-9 rounded-[4px] bg-elevated border border-[var(--line)] flex items-center justify-center"
+            >
               {isOnline ? (
-                <>
-                  <Wifi className="h-3.5 w-3.5 text-accent" /> Online
-                </>
+                <Wifi className="h-4 w-4 text-accent" />
               ) : (
-                <>
-                  <WifiOff className="h-3.5 w-3.5 text-warning" /> Offline
-                </>
+                <WifiOff className="h-4 w-4 text-warning" />
               )}
-            </span>
-            {outbox.length > 0 && (
+            </div>
+            <button
+              type="button"
+              onClick={() => void syncAll()}
+              disabled={!isOnline || syncing}
+              title="Sinkronisasi"
+              aria-label="Sinkronisasi"
+              className="h-9 w-9 rounded-[4px] bg-elevated border border-[var(--line)] flex items-center justify-center text-ink hover:bg-bg/70 disabled:opacity-50 cursor-pointer"
+            >
+              <RefreshCw className={cn("h-4 w-4", syncing && "animate-spin")} />
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              title="Keluar akun"
+              aria-label="Keluar akun"
+              className="h-9 w-9 rounded-[4px] bg-elevated border border-[var(--line)] flex items-center justify-center text-danger hover:bg-bg/70 cursor-pointer"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-2.5 space-y-2">
+              <div className="flex items-center justify-between gap-2 text-[12px]">
+                <span className="inline-flex items-center gap-1.5 font-medium text-ink">
+                  {isOnline ? (
+                    <>
+                      <Wifi className="h-3.5 w-3.5 text-accent" /> Online
+                    </>
+                  ) : (
+                    <>
+                      <WifiOff className="h-3.5 w-3.5 text-warning" /> Offline
+                    </>
+                  )}
+                </span>
+                {outbox.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={openQueueModal}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-warning hover:underline cursor-pointer tabular-nums"
+                  >
+                    <CloudOff className="h-3 w-3" />
+                    {outbox.length} antrean
+                  </button>
+                )}
+              </div>
+              <Button
+                variant={outbox.length > 0 ? "primary" : "subtle"}
+                size="sm"
+                fullWidth
+                loading={syncing}
+                disabled={!isOnline}
+                onClick={() => void syncAll()}
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Sinkronisasi
+              </Button>
+            </div>
+
+            <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[13px] font-semibold text-ink truncate">
+                  {user.name}
+                </p>
+                <Badge tone={user.role === "OWNER" ? "success" : "neutral"}>
+                  {user.role === "OWNER" ? "Owner" : "Kasir"}
+                </Badge>
+              </div>
+              <p className="text-[12px] text-muted truncate mt-0.5">{user.email}</p>
               <button
                 type="button"
-                onClick={openQueueModal}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-warning hover:underline cursor-pointer tabular-nums"
+                onClick={handleLogout}
+                className="mt-2.5 flex items-center gap-1.5 text-[13px] font-medium text-danger hover:underline cursor-pointer"
               >
-                <CloudOff className="h-3 w-3" />
-                {outbox.length} antrean
+                <LogOut className="h-3.5 w-3.5" />
+                Keluar akun
               </button>
-            )}
-          </div>
-          <Button
-            variant={outbox.length > 0 ? "primary" : "subtle"}
-            size="sm"
-            fullWidth
-            loading={syncing}
-            disabled={!isOnline}
-            onClick={() => void syncAll()}
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Sinkronisasi
-          </Button>
-        </div>
-
-        <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[13px] font-semibold text-ink truncate">
-              {user.name}
-            </p>
-            <Badge tone={user.role === "OWNER" ? "success" : "neutral"}>
-              {user.role === "OWNER" ? "Owner" : "Kasir"}
-            </Badge>
-          </div>
-          <p className="text-[12px] text-muted truncate mt-0.5">{user.email}</p>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="mt-2.5 flex items-center gap-1.5 text-[13px] font-medium text-danger hover:underline cursor-pointer"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Keluar akun
-          </button>
-        </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -206,8 +281,13 @@ function AdminShellInner({
   return (
     <div className="min-h-screen flex bg-bg text-ink">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-[240px] shrink-0 sticky top-0 h-screen">
-        {navContent}
+      <aside
+        className={cn(
+          "hidden lg:block shrink-0 sticky top-0 h-screen transition-[width] duration-200",
+          sidebarCollapsed ? "w-[68px]" : "w-[240px]"
+        )}
+      >
+        {renderNavContent(sidebarCollapsed)}
       </aside>
 
       {/* Mobile Sidebar Overlay */}
@@ -218,7 +298,7 @@ function AdminShellInner({
             onClick={() => setSidebarOpen(false)}
           />
           <aside className="relative w-[260px] max-w-[85vw] h-full z-10 anim-sidebar">
-            {navContent}
+            {renderNavContent(false)}
           </aside>
         </div>
       )}

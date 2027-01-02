@@ -52,7 +52,7 @@ const PRODUCTS = [
 ];
 
 async function main() {
-  console.log("Seeding TOKO AKIFAH database...");
+  console.log("Seeding AKIFAH MART database...");
 
   // Store settings
   await prisma.storeSetting.upsert({
@@ -60,7 +60,7 @@ async function main() {
     update: {},
     create: {
       id: "default",
-      storeName: "TOKO AKIFAH",
+      storeName: "AKIFAH MART",
       tagline: "Kebutuhan harian lengkap dan rapi untuk warga Desa Tonrong Rijang.",
       address: "Desa Tonrong Rijang, Kec. Baranti",
       regency: "Kab. Sidenreng Rappang",
@@ -73,7 +73,7 @@ async function main() {
       openingHours: "Setiap hari, 07.00 – 21.00 WITA",
       heroImageUrl: "/images/hero-store.jpg",
       bankInfo: "Transfer Bank — silakan ubah nomor rekening di menu Pengaturan Toko.",
-      receiptFooter: "Terima kasih sudah berbelanja di TOKO AKIFAH.",
+      receiptFooter: "Terima kasih sudah berbelanja di AKIFAH MART.",
       lowStockThreshold: 5,
     },
   });
@@ -94,7 +94,7 @@ async function main() {
     where: { email: ownerEmail },
     update: {},
     create: {
-      name: "Pemilik Toko Akifah",
+      name: "Pemilik Akifah Mart",
       email: ownerEmail,
       passwordHash: hashPassword(ownerPass),
       role: UserRole.OWNER,
@@ -106,7 +106,7 @@ async function main() {
     where: { email: kasirEmail },
     update: {},
     create: {
-      name: "Kasir Toko Akifah",
+      name: "Kasir Akifah Mart",
       email: kasirEmail,
       passwordHash: hashPassword(kasirPass),
       role: UserRole.KASIR,

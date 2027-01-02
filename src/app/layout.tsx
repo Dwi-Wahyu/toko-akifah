@@ -12,14 +12,14 @@ const figtree = Figtree({
 });
 
 export const metadata: Metadata = {
-  title: "TOKO AKIFAH — Kebutuhan Harian Desa Tonrong Rijang",
+  title: "AKIFAH MART — Kebutuhan Harian Desa Tonrong Rijang",
   description:
     "Toko kelontong dan kebutuhan harian warga Desa Tonrong Rijang, Kec. Baranti, Kab. Sidenreng Rappang. Cek stok produk dan pesan langsung via WhatsApp.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "TOKO AKIFAH",
+    title: "AKIFAH MART",
   },
   icons: {
     icon: [

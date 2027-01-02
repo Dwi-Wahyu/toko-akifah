@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Banknote,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   ClipboardCheck,
   CloudOff,
   ImagePlus,
@@ -8,6 +11,8 @@ import {
   LogOut,
   MessageCircle,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
   Plus,
   Printer,
@@ -15,9 +20,11 @@ import {
   RefreshCw,
   Save,
   Settings,
+  ShoppingBag,
   ShoppingCart,
   Tags,
   Trash2,
+  TrendingUp,
   Wallet,
   Wifi,
   WifiOff,
@@ -28,6 +35,8 @@ import {
   BarChart,
   CartesianGrid,
   Legend,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -44,6 +53,7 @@ import {
   paymentMethodLabel,
   productSchema,
   safeValidate,
+  scrollToFirstFieldError,
   stockStatusInfo,
   type ApiCategory,
   type ApiDashboardResponse,
@@ -58,12 +68,15 @@ import {
 } from "@shared";
 import {
   Badge,
+  BarcodeField,
   BrandWordmark,
   Button,
   ConfirmDialog,
   CurrencyField,
   DatePicker,
+  DateRangePicker,
   EmptyState,
+  getCurrentMonthRange,
   Modal,
   NumberStepper,
   PasswordField,
@@ -115,6 +128,19 @@ export function App() {
   const [view, setView] = useState<ViewKey>(() =>
     getStoredUser()?.role === "KASIR" ? "POS" : "DASHBOARD"
   );
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("akifah_sidebar_collapsed") === "1";
+  });
+  const toggleSidebarCollapsed = () => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("akifah_sidebar_collapsed", next ? "1" : "0");
+      }
+      return next;
+    });
+  };
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== "undefined" ? navigator.onLine : true
   );
@@ -292,12 +318,33 @@ export function App() {
   return (
     <div className="min-h-screen flex bg-bg text-ink">
       {/* Sidebar */}
-      <aside className="w-[240px] shrink-0 bg-surface border-r border-[var(--line)] flex flex-col sticky top-0 h-screen">
-        <div className="h-[64px] px-4 border-b border-[var(--line)] flex items-center">
-          <BrandWordmark size="md" align="center" />
+      <aside
+        className={`shrink-0 bg-surface border-r border-[var(--line)] flex flex-col sticky top-0 h-screen transition-[width] duration-200 ${
+          sidebarCollapsed ? "w-[68px]" : "w-[240px]"
+        }`}
+      >
+        <div
+          className={`h-[64px] border-b border-[var(--line)] flex items-center shrink-0 ${
+            sidebarCollapsed ? "px-2 justify-center" : "px-4 justify-between gap-2"
+          }`}
+        >
+          {!sidebarCollapsed && <BrandWordmark size="md" align="center" />}
+          <button
+            type="button"
+            onClick={toggleSidebarCollapsed}
+            aria-label={sidebarCollapsed ? "Perluas sidebar" : "Minimalkan sidebar"}
+            title={sidebarCollapsed ? "Perluas sidebar" : "Minimalkan sidebar"}
+            className="h-9 w-9 rounded-[4px] flex items-center justify-center text-muted hover:text-ink hover:bg-bg/70 cursor-pointer shrink-0 transition-colors"
+          >
+            {sidebarCollapsed ? (
+              <PanelLeftOpen className="h-4.5 w-4.5" />
+            ) : (
+              <PanelLeftClose className="h-4.5 w-4.5" />
+            )}
+          </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+        <nav className={`flex-1 overflow-y-auto space-y-1 ${sidebarCollapsed ? "p-2" : "p-3"}`}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = view === item.key;
@@ -306,75 +353,118 @@ export function App() {
                 key={item.key}
                 type="button"
                 onClick={() => setView(item.key)}
-                className={`w-full flex items-center gap-2.5 px-3 h-10 rounded-[4px] text-[14px] font-medium cursor-pointer transition-colors ${
+                title={sidebarCollapsed ? item.label : undefined}
+                aria-label={sidebarCollapsed ? item.label : undefined}
+                className={`w-full flex items-center h-10 rounded-[4px] text-[14px] font-medium cursor-pointer transition-colors ${
+                  sidebarCollapsed ? "justify-center px-0" : "gap-2.5 px-3"
+                } ${
                   active
                     ? "bg-elevated text-accent border border-[var(--line)]"
                     : "text-ink/80 hover:bg-bg/70 border border-transparent"
                 }`}
               >
                 <Icon className="h-4.5 w-4.5 shrink-0" />
-                <span className="truncate">{item.label}</span>
+                {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
               </button>
             );
           })}
         </nav>
 
-        <div className="p-3 border-t border-[var(--line)] space-y-2">
-          <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-2.5 space-y-2">
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="inline-flex items-center gap-1.5 font-medium">
+        <div className={`border-t border-[var(--line)] space-y-2 ${sidebarCollapsed ? "p-2" : "p-3"}`}>
+          {sidebarCollapsed ? (
+            <div className="flex flex-col items-center gap-1.5">
+              <div
+                title={isOnline ? "Online" : "Offline"}
+                className="h-9 w-9 rounded-[4px] bg-elevated border border-[var(--line)] flex items-center justify-center"
+              >
                 {isOnline ? (
-                  <>
-                    <Wifi className="h-3.5 w-3.5 text-accent" /> Online
-                  </>
+                  <Wifi className="h-4 w-4 text-accent" />
                 ) : (
-                  <>
-                    <WifiOff className="h-3.5 w-3.5 text-warning" /> Offline
-                  </>
+                  <WifiOff className="h-4 w-4 text-warning" />
                 )}
-              </span>
-              {outbox.length > 0 && (
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleSyncAll()}
+                disabled={!isOnline || syncing}
+                title="Sinkronisasi"
+                aria-label="Sinkronisasi"
+                className="h-9 w-9 rounded-[4px] bg-elevated border border-[var(--line)] flex items-center justify-center text-ink hover:bg-bg/70 disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw className={`h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  clearAuth();
+                  setUser(null);
+                }}
+                title="Keluar"
+                aria-label="Keluar"
+                className="h-9 w-9 rounded-[4px] bg-elevated border border-[var(--line)] flex items-center justify-center text-danger hover:bg-bg/70 cursor-pointer"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-2.5 space-y-2">
+                <div className="flex items-center justify-between text-[12px]">
+                  <span className="inline-flex items-center gap-1.5 font-medium">
+                    {isOnline ? (
+                      <>
+                        <Wifi className="h-3.5 w-3.5 text-accent" /> Online
+                      </>
+                    ) : (
+                      <>
+                        <WifiOff className="h-3.5 w-3.5 text-warning" /> Offline
+                      </>
+                    )}
+                  </span>
+                  {outbox.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setQueueModalOpen(true)}
+                      className="text-[11px] font-medium text-warning hover:underline cursor-pointer inline-flex items-center gap-1 tabular-nums"
+                    >
+                      <CloudOff className="h-3 w-3" /> {outbox.length}
+                    </button>
+                  )}
+                </div>
+                <Button
+                  variant={outbox.length > 0 ? "primary" : "subtle"}
+                  size="sm"
+                  fullWidth
+                  loading={syncing}
+                  disabled={!isOnline}
+                  onClick={() => void handleSyncAll()}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Sinkronisasi
+                </Button>
+              </div>
+
+              <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13px] font-semibold truncate">{user.name}</p>
+                  <Badge tone={isOwner ? "success" : "neutral"}>
+                    {isOwner ? "Owner" : "Kasir"}
+                  </Badge>
+                </div>
+                <p className="text-[12px] text-muted truncate mt-0.5">{user.email}</p>
                 <button
                   type="button"
-                  onClick={() => setQueueModalOpen(true)}
-                  className="text-[11px] font-medium text-warning hover:underline cursor-pointer inline-flex items-center gap-1 tabular-nums"
+                  onClick={() => {
+                    clearAuth();
+                    setUser(null);
+                  }}
+                  className="mt-2.5 flex items-center gap-1.5 text-[13px] font-medium text-danger hover:underline cursor-pointer"
                 >
-                  <CloudOff className="h-3 w-3" /> {outbox.length}
+                  <LogOut className="h-3.5 w-3.5" /> Keluar
                 </button>
-              )}
-            </div>
-            <Button
-              variant={outbox.length > 0 ? "primary" : "subtle"}
-              size="sm"
-              fullWidth
-              loading={syncing}
-              disabled={!isOnline}
-              onClick={() => void handleSyncAll()}
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Sinkronisasi
-            </Button>
-          </div>
-
-          <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-3">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[13px] font-semibold truncate">{user.name}</p>
-              <Badge tone={isOwner ? "success" : "neutral"}>
-                {isOwner ? "Owner" : "Kasir"}
-              </Badge>
-            </div>
-            <p className="text-[12px] text-muted truncate mt-0.5">{user.email}</p>
-            <button
-              type="button"
-              onClick={() => {
-                clearAuth();
-                setUser(null);
-              }}
-              className="mt-2.5 flex items-center gap-1.5 text-[13px] font-medium text-danger hover:underline cursor-pointer"
-            >
-              <LogOut className="h-3.5 w-3.5" /> Keluar
-            </button>
-          </div>
+              </div>
+            </>
+          )}
         </div>
       </aside>
 
@@ -451,10 +541,10 @@ export function App() {
       <ReceiptDialog
         tx={receiptTx}
         onClose={() => setReceiptTx(null)}
-        storeName={settings?.storeName || "TOKO AKIFAH"}
+        storeName={settings?.storeName || "AKIFAH MART"}
         storeAddress={settings?.address || "Desa Tonrong Rijang"}
         receiptFooter={
-          settings?.receiptFooter || "Terima kasih sudah berbelanja di TOKO AKIFAH."
+          settings?.receiptFooter || "Terima kasih sudah berbelanja di AKIFAH MART."
         }
       />
 
@@ -540,39 +630,107 @@ function LoginView({ onLogin }: { onLogin: (user: ApiUser) => void }) {
 
   return (
     <div className="min-h-screen bg-bg flex items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-[8px] border border-[var(--line-strong)] bg-elevated p-8">
-        <div className="flex flex-col items-start gap-2">
-          <BrandWordmark size="lg" align="center" />
-          <p className="text-sm text-muted">
-            Aplikasi desktop kasir & manajemen stok (Tauri v2).
-          </p>
-        </div>
+      <div className="w-full max-w-[820px] flex flex-col-reverse md:flex-row items-center justify-center">
+        {/* Left floating login card */}
+        <section className="relative z-10 w-full md:w-[410px] md:-mr-8 rounded-[10px] bg-elevated border border-[var(--line)] shadow-[0_20px_50px_rgba(27,32,48,0.12)] px-8 py-9">
+          <div className="text-center mb-7">
+            <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-ink inline-block">
+              Masuk Backoffice
+            </h1>
+            <div className="mx-auto mt-1.5 h-[2px] w-16 rounded-full bg-accent" />
+          </div>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <TextField
-            label="Email"
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="owner@tokoakifah.local"
-          />
-          <PasswordField
-            label="Kata sandi"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Masukkan kata sandi"
-          />
-          {error && (
-            <p className="rounded-[4px] bg-[var(--danger-soft)] px-3 py-2 text-sm text-danger">
-              {error}
-            </p>
-          )}
-          <Button type="submit" variant="primary" size="lg" fullWidth loading={loading}>
-            Masuk
-          </Button>
-        </form>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <TextField
+              label="Email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="owner@tokoakifah.local"
+            />
+            <PasswordField
+              label="Kata sandi"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Masukkan kata sandi"
+            />
+            {error && (
+              <p className="rounded-[4px] bg-[var(--danger-soft)] border border-danger/25 px-3 py-2 text-sm text-danger">
+                {error}
+              </p>
+            )}
+            <div className="pt-2 flex justify-center">
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                loading={loading}
+                className="min-w-[160px]"
+              >
+                Masuk
+              </Button>
+            </div>
+          </form>
+        </section>
+
+        {/* Right red welcome panel with layered organic gradient waves */}
+        <aside className="relative w-full md:w-[420px] min-h-[250px] md:min-h-[450px] -mb-6 md:mb-0 rounded-[10px] overflow-hidden shadow-[0_24px_56px_rgba(27,32,48,0.24)] flex flex-col items-center justify-center px-8 py-12 text-center bg-gradient-to-br from-[#8c1d1d] via-[#b02a2a] to-[#741515]">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 420 450"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+          >
+            <defs>
+              <linearGradient id="deskRedWave1" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#d13b3b" stopOpacity="0.9" />
+                <stop offset="100%" stopColor="#7d1616" stopOpacity="0.95" />
+              </linearGradient>
+              <linearGradient id="deskRedWave2" x1="15%" y1="0%" x2="85%" y2="100%">
+                <stop offset="0%" stopColor="#c93636" stopOpacity="0.85" />
+                <stop offset="100%" stopColor="#691111" stopOpacity="0.95" />
+              </linearGradient>
+              <linearGradient id="deskRedWave3" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#e04b4b" stopOpacity="0.55" />
+                <stop offset="100%" stopColor="#8c1d1d" stopOpacity="0.1" />
+              </linearGradient>
+              <filter id="deskWaveShadow" x="-20%" y="-20%" width="140%" height="140%">
+                <feDropShadow dx="0" dy="8" stdDeviation="16" floodColor="#3b0808" floodOpacity="0.55" />
+              </filter>
+            </defs>
+
+            {/* Sweeping top-right layered organic shape */}
+            <path
+              d="M150,-10 C210,85 160,175 265,205 C335,225 385,175 435,120 L435,-10 Z"
+              fill="url(#deskRedWave1)"
+              filter="url(#deskWaveShadow)"
+            />
+            {/* Secondary overlapping curve on right */}
+            <path
+              d="M435,155 C340,175 305,260 355,335 C380,372 410,388 435,392 Z"
+              fill="url(#deskRedWave3)"
+              filter="url(#deskWaveShadow)"
+            />
+            {/* Bottom-left sweeping organic wave */}
+            <path
+              d="M-15,310 C80,260 155,330 225,380 C275,415 335,410 435,375 L435,465 L-15,465 Z"
+              fill="url(#deskRedWave2)"
+              filter="url(#deskWaveShadow)"
+            />
+            {/* Subtle bottom depth curve */}
+            <path
+              d="M-15,395 C75,355 150,415 245,420 C310,424 365,400 435,365 L435,465 L-15,465 Z"
+              fill="#5e0f0f"
+              opacity="0.45"
+            />
+          </svg>
+
+          <div className="relative z-10 flex flex-col items-center md:pl-6">
+            <BrandWordmark size="lg" align="center" tone="onRed" />
+          </div>
+        </aside>
       </div>
     </div>
   );
@@ -585,6 +743,7 @@ function DashboardView() {
     formatDateInputValue(new Date(today.getTime() - 6 * 86400000))
   );
   const [to, setTo] = useState(formatDateInputValue(today));
+  const [profitPeriod, setProfitPeriod] = useState<"WEEKLY" | "MONTHLY">("WEEKLY");
   const [data, setData] = useState<ApiDashboardResponse | null>(
     () => readLocalSnapshot<ApiDashboardResponse>("dashboard")
   );
@@ -621,12 +780,12 @@ function DashboardView() {
             Ringkasan omzet, HPP moving average, belanja stok, dan beban operasional.
           </p>
         </div>
-        <div className="flex items-end gap-2">
+        <div className="flex items-center gap-2">
           <div className="w-36">
-            <DatePicker label="Dari" value={from} onChange={setFrom} />
+            <DatePicker value={from} onChange={setFrom} />
           </div>
           <div className="w-36">
-            <DatePicker label="Sampai" value={to} align="right" onChange={setTo} />
+            <DatePicker value={to} align="right" onChange={setTo} />
           </div>
           <Button variant="secondary" size="md" loading={loading} onClick={() => void load()}>
             <RefreshCw className="h-4 w-4" />
@@ -636,28 +795,132 @@ function DashboardView() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-4">
-          <p className="text-[13px] text-muted">Total omzet</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] text-muted">Total omzet</p>
+            <span className="h-8 w-8 rounded-[6px] bg-surface border border-[var(--line)] flex items-center justify-center text-ink shrink-0">
+              <Banknote className="h-4 w-4" />
+            </span>
+          </div>
           <p className="mt-1.5 text-[26px] font-semibold tabular-nums">
             {s ? formatRupiah(s.revenue) : "—"}
           </p>
         </div>
         <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-4">
-          <p className="text-[13px] text-muted">Estimasi laba kotor</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] text-muted">Estimasi laba kotor</p>
+            <span className="h-8 w-8 rounded-[6px] bg-accent-soft flex items-center justify-center text-accent shrink-0">
+              <TrendingUp className="h-4 w-4" />
+            </span>
+          </div>
           <p className="mt-1.5 text-[26px] font-semibold text-accent tabular-nums">
             {s ? formatRupiah(s.grossProfit) : "—"}
           </p>
         </div>
         <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-4">
-          <p className="text-[13px] text-muted">Belanja stok</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] text-muted">Belanja stok</p>
+            <span className="h-8 w-8 rounded-[6px] bg-surface border border-[var(--line)] flex items-center justify-center text-ink shrink-0">
+              <ShoppingBag className="h-4 w-4" />
+            </span>
+          </div>
           <p className="mt-1.5 text-[26px] font-semibold tabular-nums">
             {s ? formatRupiah(s.totalPurchases) : "—"}
           </p>
         </div>
         <div className="rounded-[6px] bg-inv-bg text-inv-ink border border-inv-line p-4">
-          <p className="text-[13px] text-inv-muted">Estimasi laba bersih</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] text-inv-muted">Estimasi laba bersih</p>
+            <span className="h-8 w-8 rounded-[6px] bg-white/10 flex items-center justify-center text-inv-ink shrink-0">
+              <Wallet className="h-4 w-4" />
+            </span>
+          </div>
           <p className="mt-1.5 text-[26px] font-semibold tabular-nums">
             {s ? formatRupiah(s.netEstimate) : "—"}
           </p>
+        </div>
+      </div>
+
+      <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-[15px] font-semibold">Tren Laba Bersih</h2>
+            <p className="text-[12px] text-muted">
+              {profitPeriod === "WEEKLY"
+                ? "8 minggu terakhir (laba kotor dikurangi beban operasional)"
+                : "6 bulan terakhir (laba kotor dikurangi beban operasional)"}
+            </p>
+          </div>
+          <SegmentedTabs
+            value={profitPeriod}
+            onChange={setProfitPeriod}
+            options={[
+              { value: "WEEKLY", label: "Per minggu" },
+              { value: "MONTHLY", label: "Per bulan" },
+            ]}
+          />
+        </div>
+        <div className="h-[260px]">
+          {(profitPeriod === "WEEKLY"
+            ? data?.netProfitWeekly
+            : data?.netProfitMonthly
+          )?.length ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart
+                data={
+                  profitPeriod === "WEEKLY"
+                    ? data?.netProfitWeekly
+                    : data?.netProfitMonthly
+                }
+                margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(27,32,48,0.1)" />
+                <XAxis dataKey="label" tick={{ fill: "#565a66", fontSize: 12 }} />
+                <YAxis
+                  tick={{ fill: "#565a66", fontSize: 12 }}
+                  tickFormatter={(v) =>
+                    Math.abs(v) >= 1000000
+                      ? `${(v / 1000000).toFixed(1)}jt`
+                      : Math.abs(v) >= 1000
+                        ? `${Math.round(v / 1000)}rb`
+                        : String(v)
+                  }
+                />
+                <Tooltip
+                  formatter={(val) => formatRupiah(Number(val || 0))}
+                  contentStyle={{
+                    backgroundColor: "#fbfbf9",
+                    border: "1px solid rgba(27,32,48,0.2)",
+                    borderRadius: "4px",
+                    color: "#1b2030",
+                    fontSize: "13px",
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: "12px" }} />
+                <Line
+                  type="monotone"
+                  dataKey="labaBersih"
+                  name="Laba Bersih"
+                  stroke="#2456a6"
+                  strokeWidth={2.5}
+                  dot={{ r: 3.5, fill: "#2456a6" }}
+                  activeDot={{ r: 5 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="beban"
+                  name="Beban Ops"
+                  stroke="#a86a00"
+                  strokeWidth={1.75}
+                  strokeDasharray="4 4"
+                  dot={{ r: 2.5, fill: "#a86a00" }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-full flex items-center justify-center text-sm text-muted">
+              Belum ada data laba bersih.
+            </div>
+          )}
         </div>
       </div>
 
@@ -885,13 +1148,7 @@ function PosView({
   return (
     <div className="h-screen flex overflow-hidden">
       <div className="flex-1 min-w-0 flex flex-col">
-        <div className="p-4 border-b border-[var(--line)] bg-bg space-y-3">
-          <div className="flex items-center justify-between">
-            <h1 className="text-[20px] font-semibold">Kasir POS</h1>
-            <span className="text-[12px] text-muted">
-              Online-first · offline otomatis masuk antrean
-            </span>
-          </div>
+        <div className="p-4 border-b border-[var(--line)] bg-bg">
           <div className="grid grid-cols-[1fr_200px] gap-2.5">
             <SearchField
               ref={searchRef}
@@ -912,40 +1169,28 @@ function PosView({
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 content-start">
-          {activeProducts.map((p) => {
-            const img = resolveAssetUrl(p.imageUrl);
-            return (
-              <button
-                key={p.id}
-                type="button"
-                disabled={p.stock <= 0}
-                onClick={() => addProduct(p)}
-                className="text-left flex flex-col border border-[var(--line)] bg-elevated rounded-[6px] overflow-hidden hover:border-accent disabled:opacity-50 cursor-pointer"
-              >
-                <div className="aspect-[4/3] w-full bg-surface border-b border-[var(--line)] flex items-center justify-center overflow-hidden">
-                  {img ? (
-                    <img src={img} alt={p.name} className="h-full w-full object-cover" />
-                  ) : (
-                    <Package className="h-6 w-6 text-muted/60" />
-                  )}
-                </div>
-                <div className="p-2.5 flex flex-col flex-1 w-full">
-                  <div className="flex justify-between gap-1 mb-1">
-                    <span className="text-[11px] text-muted truncate">
-                      {p.category?.name || ""}
-                    </span>
-                    <Badge tone={p.stock <= 0 ? "danger" : p.stock <= p.minStock ? "warning" : "neutral"}>
-                      {p.stock}
-                    </Badge>
-                  </div>
-                  <p className="text-[13px] font-medium line-clamp-2 flex-1">{p.name}</p>
-                  <p className="mt-1.5 text-[14px] font-semibold tabular-nums">
-                    {formatRupiah(p.sellPrice)}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
+          {activeProducts.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              disabled={p.stock <= 0}
+              onClick={() => addProduct(p)}
+              className="text-left flex flex-col border border-[var(--line)] bg-elevated rounded-[6px] p-3 hover:border-accent disabled:opacity-50 cursor-pointer transition-colors"
+            >
+              <span className="text-[11px] text-muted truncate mb-1">
+                {p.category?.name || ""}
+              </span>
+              <p className="text-[13px] font-medium line-clamp-2 flex-1">{p.name}</p>
+              <div className="mt-2 pt-2 border-t border-[var(--line)] flex items-center justify-between gap-2">
+                <span className="text-[14px] font-semibold tabular-nums">
+                  {formatRupiah(p.sellPrice)}
+                </span>
+                <Badge tone={p.stock <= 0 ? "danger" : p.stock <= p.minStock ? "warning" : "neutral"}>
+                  {p.stock} {p.unit}
+                </Badge>
+              </div>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -1034,16 +1279,6 @@ function PosView({
               }
             />
           )}
-          {paymentMethod === "QRIS" && (
-            <p className="text-[12px] text-muted bg-elevated border border-[var(--line)] rounded-[4px] p-2">
-              Pastikan pembayaran QRIS sudah masuk sebelum menyimpan transaksi.
-            </p>
-          )}
-          {paymentMethod === "TRANSFER" && settings?.bankInfo && (
-            <p className="text-[12px] text-muted bg-elevated border border-[var(--line)] rounded-[4px] p-2">
-              {settings.bankInfo}
-            </p>
-          )}
           <TextField
             placeholder="Nama pelanggan (opsional)"
             value={customerName}
@@ -1087,48 +1322,227 @@ function TransactionsView({
   rows: ApiTransaction[];
   onReceipt: (tx: ApiTransaction) => void;
 }) {
+  const [search, setSearch] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("");
+  const [dateRange, setDateRange] = useState(() => getCurrentMonthRange());
+  const { from, to } = dateRange;
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return rows.filter((tx) => {
+      const txDate = formatDateInputValue(new Date(tx.createdAt));
+      const matchFrom = !from || txDate >= from;
+      const matchTo = !to || txDate <= to;
+      const matchMethod = !paymentMethod || tx.paymentMethod === paymentMethod;
+      const matchQ =
+        !q ||
+        tx.invoiceNo.toLowerCase().includes(q) ||
+        tx.id.toLowerCase().includes(q) ||
+        (tx.customerName || "").toLowerCase().includes(q);
+      return matchFrom && matchTo && matchMethod && matchQ;
+    });
+  }, [rows, search, paymentMethod, from, to]);
+
+  const totalRevenue = filtered.reduce((s, r) => s + r.totalAmount, 0);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * pageSize;
+  const paginated = filtered.slice(pageStart, pageStart + pageSize);
+
   return (
     <div className="p-6 space-y-5 max-w-[1360px]">
       <h1 className="text-[24px] font-semibold">Riwayat Transaksi</h1>
-      <div className="rounded-[6px] border border-[var(--line)] bg-elevated overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-surface border-b border-[var(--line)] text-left text-[12px] text-muted">
-            <tr>
-              <th className="px-4 py-3 font-medium">No Struk</th>
-              <th className="px-4 py-3 font-medium">Waktu</th>
-              <th className="px-4 py-3 font-medium">Metode</th>
-              <th className="px-4 py-3 font-medium text-right">Total</th>
-              {isOwner && <th className="px-4 py-3 font-medium text-right">Laba</th>}
-              <th className="px-4 py-3 font-medium text-right">Aksi</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--line)]">
-            {rows.map((tx) => (
-              <tr key={tx.id}>
-                <td className="px-4 py-2.5 font-medium tabular-nums">{tx.invoiceNo}</td>
-                <td className="px-4 py-2.5 text-muted tabular-nums">
-                  {formatDateID(tx.createdAt, true)}
-                </td>
-                <td className="px-4 py-2.5">
-                  <Badge tone="neutral">{paymentMethodLabel(tx.paymentMethod)}</Badge>
-                </td>
-                <td className="px-4 py-2.5 text-right font-semibold tabular-nums">
-                  {formatRupiah(tx.totalAmount)}
-                </td>
-                {isOwner && (
-                  <td className="px-4 py-2.5 text-right text-accent tabular-nums">
-                    {formatRupiah(tx.totalAmount - tx.totalCost)}
-                  </td>
-                )}
-                <td className="px-4 py-2.5 text-right">
-                  <Button variant="subtle" size="sm" onClick={() => onReceipt(tx)}>
-                    Struk
-                  </Button>
-                </td>
+
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <div className="md:col-span-4">
+          <SearchField
+            label="Cari ID transaksi / pelanggan"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            onClear={() => {
+              setSearch("");
+              setPage(1);
+            }}
+            placeholder="No struk / ID transaksi / nama..."
+          />
+        </div>
+        <div className="md:col-span-3">
+          <Select
+            label="Metode bayar"
+            value={paymentMethod}
+            onChange={(val) => {
+              setPaymentMethod(val);
+              setPage(1);
+            }}
+            options={[
+              { value: "", label: "Semua metode" },
+              { value: "CASH", label: "Tunai" },
+              { value: "QRIS", label: "QRIS" },
+              { value: "TRANSFER", label: "Transfer Bank" },
+            ]}
+          />
+        </div>
+        <div className="md:col-span-4">
+          <DateRangePicker
+            label="Rentang tanggal"
+            from={from}
+            to={to}
+            align="right"
+            onChange={(range) => {
+              setDateRange(range);
+              setPage(1);
+            }}
+          />
+        </div>
+        <div className="md:col-span-1">
+          <Button
+            variant="subtle"
+            fullWidth
+            onClick={() => {
+              setDateRange(getCurrentMonthRange());
+              setPaymentMethod("");
+              setSearch("");
+              setPage(1);
+            }}
+          >
+            Reset
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-[6px] bg-surface border border-[var(--line)] text-sm">
+        <span className="text-muted">
+          Menampilkan <strong className="text-ink tabular-nums">{filtered.length}</strong> transaksi
+        </span>
+        <span className="text-muted">
+          Total penjualan:{" "}
+          <strong className="text-ink tabular-nums text-base">
+            {formatRupiah(totalRevenue)}
+          </strong>
+        </span>
+      </div>
+
+      <div className="rounded-[6px] border border-[var(--line)] bg-elevated overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-surface border-b border-[var(--line)] text-left text-[12px] text-muted">
+              <tr>
+                <th className="px-4 py-3 font-medium">No Struk</th>
+                <th className="px-4 py-3 font-medium">Waktu</th>
+                <th className="px-4 py-3 font-medium">Metode</th>
+                <th className="px-4 py-3 font-medium text-right">Total</th>
+                {isOwner && <th className="px-4 py-3 font-medium text-right">Laba</th>}
+                <th className="px-4 py-3 font-medium text-right">Aksi</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-[var(--line)]">
+              {paginated.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={isOwner ? 6 : 5}
+                    className="px-4 py-10 text-center text-sm text-muted"
+                  >
+                    Belum ada transaksi pada filter ini.
+                  </td>
+                </tr>
+              ) : (
+                paginated.map((tx) => (
+                  <tr key={tx.id}>
+                    <td className="px-4 py-2.5 font-medium tabular-nums">{tx.invoiceNo}</td>
+                    <td className="px-4 py-2.5 text-muted tabular-nums">
+                      {formatDateID(tx.createdAt, true)}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <Badge
+                        tone={
+                          tx.paymentMethod === "CASH"
+                            ? "neutral"
+                            : tx.paymentMethod === "QRIS"
+                              ? "success"
+                              : "dark"
+                        }
+                      >
+                        {paymentMethodLabel(tx.paymentMethod)}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-semibold tabular-nums">
+                      {formatRupiah(tx.totalAmount)}
+                    </td>
+                    {isOwner && (
+                      <td className="px-4 py-2.5 text-right text-accent tabular-nums">
+                        {formatRupiah(tx.totalAmount - tx.totalCost)}
+                      </td>
+                    )}
+                    <td className="px-4 py-2.5 text-right">
+                      <Button variant="subtle" size="sm" onClick={() => onReceipt(tx)}>
+                        Struk
+                      </Button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-t border-[var(--line)] bg-surface/50 text-[13px] text-muted">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="tabular-nums">
+              {filtered.length === 0
+                ? "0 transaksi"
+                : `Menampilkan ${pageStart + 1}–${Math.min(pageStart + pageSize, filtered.length)} dari ${filtered.length} transaksi`}
+            </span>
+            <label className="inline-flex items-center gap-1.5">
+              <span>Per halaman</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                aria-label="Jumlah transaksi per halaman"
+                className="h-8 rounded-[4px] border border-[var(--line-strong)] bg-elevated px-2 text-[13px] text-ink focus:outline-none focus:border-accent"
+              >
+                {[10, 20, 50, 100].map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={currentPage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Prev
+            </Button>
+            <span className="px-2 tabular-nums text-ink font-medium">
+              {currentPage} / {totalPages}
+            </span>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={currentPage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Next
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -1148,11 +1562,23 @@ function ProductsView({
 }) {
   const { showToast } = useToast();
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [editing, setEditing] = useState<ApiProduct | null>(null);
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState<ApiProduct | null>(null);
   const [saving, setSaving] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [uploadingImage, setUploadingImage] = useState(false);
+
+  const clearError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
   const imageInputRef = useRef<HTMLInputElement | null>(null);
   const [form, setForm] = useState({
     name: "",
@@ -1192,10 +1618,29 @@ function ProductsView({
     }
   };
 
-  const filtered = products.filter((p) => {
+  const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return !q || p.name.toLowerCase().includes(q) || p.sku?.toLowerCase().includes(q);
-  });
+    return products.filter(
+      (p) =>
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.sku?.toLowerCase().includes(q) ||
+        p.barcode?.toLowerCase().includes(q)
+    );
+  }, [products, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * pageSize;
+  const paginated = filtered.slice(pageStart, pageStart + pageSize);
+
+  const existingBarcodes = useMemo(
+    () =>
+      products
+        .filter((p) => p.id !== editing?.id)
+        .map((p) => p.barcode),
+    [products, editing]
+  );
 
   const save = async () => {
     const parsed = safeValidate(productSchema, {
@@ -1205,9 +1650,11 @@ function ProductsView({
       imageUrl: form.imageUrl.trim() || null,
     });
     if (!parsed.success) {
-      showToast(parsed.error, "error");
+      setFieldErrors(parsed.fieldErrors);
+      scrollToFirstFieldError();
       return;
     }
+    setFieldErrors({});
     setSaving(true);
     try {
       await apiFetch(editing ? `/api/products/${editing.id}` : "/api/products", {
@@ -1232,6 +1679,7 @@ function ProductsView({
           <Button
             onClick={() => {
               setEditing(null);
+              setFieldErrors({});
               setForm({
                 name: "",
                 sku: "",
@@ -1256,92 +1704,166 @@ function ProductsView({
 
       <SearchField
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        onClear={() => setSearch("")}
-        placeholder="Cari produk atau SKU..."
+        onChange={(e) => {
+          setSearch(e.target.value);
+          setPage(1);
+        }}
+        onClear={() => {
+          setSearch("");
+          setPage(1);
+        }}
+        placeholder="Cari produk, SKU, atau barcode..."
       />
 
-      <div className="rounded-[6px] border border-[var(--line)] bg-elevated overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead className="bg-surface border-b border-[var(--line)] text-left text-[12px] text-muted">
-            <tr>
-              <th className="px-4 py-3 font-medium">Produk</th>
-              <th className="px-4 py-3 font-medium">Kategori</th>
-              <th className="px-4 py-3 font-medium text-right">Harga Jual</th>
-              <th className="px-4 py-3 font-medium text-center">Stok</th>
-              {isOwner && <th className="px-4 py-3 font-medium text-right">Aksi</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--line)]">
-            {filtered.map((p) => {
-              const st = stockStatusInfo(p.stock, p.minStock);
-              return (
-                <tr key={p.id}>
-                  <td className="px-4 py-2.5 font-medium">
-                    <div className="flex items-center gap-3">
-                      {p.imageUrl ? (
-                        <img
-                          src={resolveAssetUrl(p.imageUrl) || ""}
-                          alt={p.name}
-                          className="h-9 w-9 rounded-[4px] object-cover border border-[var(--line)] shrink-0 bg-surface"
-                        />
-                      ) : (
-                        <div className="h-9 w-9 rounded-[4px] border border-[var(--line)] bg-surface flex items-center justify-center text-muted shrink-0">
-                          <Package className="h-4 w-4" />
-                        </div>
-                      )}
-                      <span>{p.name}</span>
-                    </div>
+      <div className="rounded-[6px] border border-[var(--line)] bg-elevated overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-surface border-b border-[var(--line)] text-left text-[12px] text-muted">
+              <tr>
+                <th className="px-4 py-3 font-medium">Produk</th>
+                <th className="px-4 py-3 font-medium">Kategori</th>
+                <th className="px-4 py-3 font-medium text-right">Harga Jual</th>
+                <th className="px-4 py-3 font-medium text-center">Stok</th>
+                {isOwner && <th className="px-4 py-3 font-medium text-right">Aksi</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--line)]">
+              {paginated.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={isOwner ? 5 : 4}
+                    className="px-4 py-10 text-center text-sm text-muted"
+                  >
+                    Belum ada produk yang sesuai.
                   </td>
-                  <td className="px-4 py-2.5 text-muted">{p.category?.name || "—"}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums font-semibold">
-                    {formatRupiah(p.sellPrice)}/{p.unit}
-                  </td>
-                  <td className="px-4 py-2.5 text-center">
-                    <Badge tone={st.key === "OK" ? "success" : st.key === "LOW" ? "warning" : "danger"}>
-                      {p.stock} {p.unit}
-                    </Badge>
-                  </td>
-                  {isOwner && (
-                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                      <Button
-                        variant="subtle"
-                        size="sm"
-                        onClick={() => {
-                          setEditing(p);
-                          setForm({
-                            name: p.name,
-                            sku: p.sku || "",
-                            barcode: p.barcode || "",
-                            categoryId: p.categoryId,
-                            unit: p.unit,
-                            costPrice: p.costPrice,
-                            sellPrice: p.sellPrice,
-                            stock: p.stock,
-                            minStock: p.minStock,
-                            imageUrl: p.imageUrl || "",
-                            isActive: p.isActive,
-                            showOnLanding: p.showOnLanding,
-                          });
-                          setOpen(true);
-                        }}
-                      >
-                        <Pencil className="h-3.5 w-3.5" /> Ubah
-                      </Button>{" "}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setDeleting(p)}
-                      >
-                        <Trash2 className="h-4 w-4 text-danger" />
-                      </Button>
-                    </td>
-                  )}
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              ) : (
+                paginated.map((p) => {
+                  const st = stockStatusInfo(p.stock, p.minStock);
+                  return (
+                    <tr key={p.id}>
+                      <td className="px-4 py-2.5 font-medium">
+                        <div className="flex items-center gap-3">
+                          {p.imageUrl ? (
+                            <img
+                              src={resolveAssetUrl(p.imageUrl) || ""}
+                              alt={p.name}
+                              className="h-9 w-9 rounded-[4px] object-cover border border-[var(--line)] shrink-0 bg-surface"
+                            />
+                          ) : (
+                            <div className="h-9 w-9 rounded-[4px] border border-[var(--line)] bg-surface flex items-center justify-center text-muted shrink-0">
+                              <Package className="h-4 w-4" />
+                            </div>
+                          )}
+                          <span>{p.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-muted">{p.category?.name || "—"}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums font-semibold">
+                        {formatRupiah(p.sellPrice)}/{p.unit}
+                      </td>
+                      <td className="px-4 py-2.5 text-center">
+                        <Badge tone={st.key === "OK" ? "success" : st.key === "LOW" ? "warning" : "danger"}>
+                          {p.stock} {p.unit}
+                        </Badge>
+                      </td>
+                      {isOwner && (
+                        <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                          <Button
+                            variant="subtle"
+                            size="sm"
+                            onClick={() => {
+                              setEditing(p);
+                              setFieldErrors({});
+                              setForm({
+                                name: p.name,
+                                sku: p.sku || "",
+                                barcode: p.barcode || "",
+                                categoryId: p.categoryId,
+                                unit: p.unit,
+                                costPrice: p.costPrice,
+                                sellPrice: p.sellPrice,
+                                stock: p.stock,
+                                minStock: p.minStock,
+                                imageUrl: p.imageUrl || "",
+                                isActive: p.isActive,
+                                showOnLanding: p.showOnLanding,
+                              });
+                              setOpen(true);
+                            }}
+                          >
+                            <Pencil className="h-3.5 w-3.5" /> Ubah
+                          </Button>{" "}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setDeleting(p)}
+                          >
+                            <Trash2 className="h-4 w-4 text-danger" />
+                          </Button>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-t border-[var(--line)] bg-surface/50 text-[13px] text-muted">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="tabular-nums">
+              {filtered.length === 0
+                ? "0 produk"
+                : `Menampilkan ${pageStart + 1}–${Math.min(pageStart + pageSize, filtered.length)} dari ${filtered.length} produk`}
+            </span>
+            <label className="inline-flex items-center gap-1.5">
+              <span>Per halaman</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setPage(1);
+                }}
+                aria-label="Jumlah produk per halaman"
+                className="h-8 rounded-[4px] border border-[var(--line-strong)] bg-elevated px-2 text-[13px] text-ink focus:outline-none focus:border-accent"
+              >
+                {[10, 20, 50, 100].map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={currentPage <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              Prev
+            </Button>
+            <span className="px-2 tabular-nums text-ink font-medium">
+              {currentPage} / {totalPages}
+            </span>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={currentPage >= totalPages}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Next
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
       </div>
 
       <Modal
@@ -1361,50 +1883,88 @@ function ProductsView({
             <TextField
               label="Nama produk"
               required
+              error={fieldErrors.name}
               value={form.name}
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              onChange={(e) => {
+                setForm((f) => ({ ...f, name: e.target.value }));
+                clearError("name");
+              }}
             />
           </div>
           <Select
             label="Kategori"
+            required
+            error={fieldErrors.categoryId}
             value={form.categoryId}
-            onChange={(val) => setForm((f) => ({ ...f, categoryId: val }))}
+            onChange={(val) => {
+              setForm((f) => ({ ...f, categoryId: val }));
+              clearError("categoryId");
+            }}
             options={categories.map((c) => ({ value: c.id, label: c.name }))}
           />
           <TextField
             label="Satuan"
+            required
+            error={fieldErrors.unit}
             value={form.unit}
-            onChange={(e) => setForm((f) => ({ ...f, unit: e.target.value }))}
+            onChange={(e) => {
+              setForm((f) => ({ ...f, unit: e.target.value }));
+              clearError("unit");
+            }}
           />
-          <TextField
-            label="SKU"
-            value={form.sku}
-            onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))}
-          />
-          <TextField
-            label="Barcode"
-            value={form.barcode}
-            onChange={(e) => setForm((f) => ({ ...f, barcode: e.target.value }))}
-          />
+          <div className="col-span-2">
+            <TextField
+              label="SKU"
+              value={form.sku}
+              onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))}
+            />
+          </div>
+          <div className="col-span-2">
+            <BarcodeField
+              label="Barcode"
+              value={form.barcode}
+              existingBarcodes={existingBarcodes}
+              onChange={(barcode) => setForm((f) => ({ ...f, barcode }))}
+            />
+          </div>
           <CurrencyField
             label="Harga modal"
+            error={fieldErrors.costPrice}
             value={form.costPrice}
-            onChange={(costPrice) => setForm((f) => ({ ...f, costPrice }))}
+            onChange={(costPrice) => {
+              setForm((f) => ({ ...f, costPrice }));
+              clearError("costPrice");
+            }}
           />
           <CurrencyField
             label="Harga jual"
+            required
+            error={fieldErrors.sellPrice}
             value={form.sellPrice}
-            onChange={(sellPrice) => setForm((f) => ({ ...f, sellPrice }))}
+            onChange={(sellPrice) => {
+              setForm((f) => ({ ...f, sellPrice }));
+              clearError("sellPrice");
+            }}
           />
           <NumberStepper
             label="Stok"
+            fullWidth
+            error={fieldErrors.stock}
             value={form.stock}
-            onChange={(stock) => setForm((f) => ({ ...f, stock }))}
+            onChange={(stock) => {
+              setForm((f) => ({ ...f, stock }));
+              clearError("stock");
+            }}
           />
           <NumberStepper
             label="Stok minimum"
+            fullWidth
+            error={fieldErrors.minStock}
             value={form.minStock}
-            onChange={(minStock) => setForm((f) => ({ ...f, minStock }))}
+            onChange={(minStock) => {
+              setForm((f) => ({ ...f, minStock }));
+              clearError("minStock");
+            }}
           />
           <div className="col-span-2 space-y-2 pt-2 border-t border-[var(--line)]">
             <label className="block text-[13px] font-medium text-ink">
@@ -1432,37 +1992,30 @@ function ProductsView({
                   <ImagePlus className="h-5 w-5" />
                 </div>
               )}
-              <div className="flex-1 min-w-0 space-y-2">
-                <div className="flex items-center gap-2">
-                  <input
-                    ref={imageInputRef}
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/avif"
-                    className="sr-only"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) void handleImageUpload(file);
-                    }}
-                  />
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    loading={uploadingImage}
-                    onClick={() => imageInputRef.current?.click()}
-                  >
-                    <ImagePlus className="h-4 w-4" />
-                    {form.imageUrl ? "Ganti foto" : "Unggah foto"}
-                  </Button>
-                  <span className="text-[12px] text-muted">
-                    JPG/PNG/WebP/AVIF (maks. 5 MB)
-                  </span>
-                </div>
-                <TextField
-                  placeholder="Atau tempel URL gambar (https://...)"
-                  value={form.imageUrl}
-                  onChange={(e) => setForm((f) => ({ ...f, imageUrl: e.target.value }))}
+              <div className="flex items-center gap-2 flex-wrap">
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) void handleImageUpload(file);
+                  }}
                 />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  loading={uploadingImage}
+                  onClick={() => imageInputRef.current?.click()}
+                >
+                  <ImagePlus className="h-4 w-4" />
+                  {form.imageUrl ? "Ganti foto" : "Unggah foto"}
+                </Button>
+                <span className="text-[12px] text-muted">
+                  JPG/PNG/WebP/AVIF (maks. 5 MB)
+                </span>
               </div>
             </div>
           </div>
@@ -1518,13 +2071,16 @@ function CategoriesView({
   const { showToast } = useToast();
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [nameError, setNameError] = useState("");
 
   const add = async () => {
     const parsed = safeValidate(categorySchema, { name, sortOrder: categories.length + 1 });
     if (!parsed.success) {
-      showToast(parsed.error, "error");
+      setNameError(parsed.fieldErrors.name || parsed.error);
+      scrollToFirstFieldError();
       return;
     }
+    setNameError("");
     setSaving(true);
     try {
       await apiFetch("/api/categories", {
@@ -1547,7 +2103,11 @@ function CategoriesView({
       <div className="flex gap-2">
         <TextField
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          error={nameError}
+          onChange={(e) => {
+            setName(e.target.value);
+            if (nameError) setNameError("");
+          }}
           placeholder="Nama kategori baru..."
         />
         <Button loading={saving} onClick={() => void add()}>
@@ -1876,9 +2436,16 @@ function OpnameView({
               </tbody>
             </table>
           </div>
-          <Button loading={saving} onClick={() => void saveOpname()}>
-            Simpan & sesuaikan stok
-          </Button>
+          <div className="fixed bottom-6 right-6 z-40">
+            <Button
+              size="lg"
+              loading={saving}
+              onClick={() => void saveOpname()}
+              className="shadow-[0_12px_28px_rgba(27,32,48,0.22)]"
+            >
+              Simpan &amp; sesuaikan stok
+            </Button>
+          </div>
         </div>
       )}
       {tab === "HISTORY" && (
@@ -1919,7 +2486,7 @@ function SettingsView({
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<ApiStoreSettings>(
     settings || {
-      storeName: "TOKO AKIFAH",
+      storeName: "AKIFAH MART",
       tagline: "",
       address: "",
       regency: "",

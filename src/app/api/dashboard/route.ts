@@ -49,6 +49,89 @@ export async function GET(req: Request) {
     }),
   ]);
 
+  // Historical window for net profit line chart (last 6 months)
+  const sixMonthsStart = new Date(now.getFullYear(), now.getMonth() - 5, 1, 0, 0, 0, 0);
+  const [histTransactions, histExpenses] = await Promise.all([
+    prisma.transaction.findMany({
+      where: { createdAt: { gte: sixMonthsStart, lte: now } },
+      select: { totalAmount: true, totalCost: true, createdAt: true },
+    }),
+    prisma.operationalExpense.findMany({
+      where: { spentAt: { gte: sixMonthsStart, lte: now } },
+      select: { amount: true, spentAt: true },
+    }),
+  ]);
+
+  // Monthly net profit (last 6 months)
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  const monthlyMap = new Map<string, { label: string; labaKotor: number; beban: number }>();
+  for (let i = 5; i >= 0; i -= 1) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    monthlyMap.set(key, {
+      label: `${monthNames[d.getMonth()]} ${String(d.getFullYear()).slice(-2)}`,
+      labaKotor: 0,
+      beban: 0,
+    });
+  }
+  for (const t of histTransactions) {
+    const key = dateKeyWita(t.createdAt).slice(0, 7);
+    const b = monthlyMap.get(key);
+    if (b) b.labaKotor += t.totalAmount - t.totalCost;
+  }
+  for (const e of histExpenses) {
+    const key = dateKeyWita(e.spentAt).slice(0, 7);
+    const b = monthlyMap.get(key);
+    if (b) b.beban += e.amount;
+  }
+  const netProfitMonthly = Array.from(monthlyMap.values()).map((b) => ({
+    label: b.label,
+    labaKotor: b.labaKotor,
+    beban: b.beban,
+    labaBersih: b.labaKotor - b.beban,
+  }));
+
+  // Weekly net profit (last 8 weeks)
+  const weeklyBuckets: Array<{
+    start: string;
+    end: string;
+    label: string;
+    labaKotor: number;
+    beban: number;
+  }> = [];
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  for (let w = 7; w >= 0; w -= 1) {
+    const end = new Date(todayMidnight);
+    end.setDate(todayMidnight.getDate() - w * 7);
+    const start = new Date(end);
+    start.setDate(end.getDate() - 6);
+    const sKey = formatDateInputValue(start);
+    const eKey = formatDateInputValue(end);
+    weeklyBuckets.push({
+      start: sKey,
+      end: eKey,
+      label: `${sKey.slice(8)}/${sKey.slice(5, 7)}`,
+      labaKotor: 0,
+      beban: 0,
+    });
+  }
+  for (const t of histTransactions) {
+    const dk = dateKeyWita(t.createdAt);
+    const bucket = weeklyBuckets.find((b) => dk >= b.start && dk <= b.end);
+    if (bucket) bucket.labaKotor += t.totalAmount - t.totalCost;
+  }
+  for (const e of histExpenses) {
+    const dk = dateKeyWita(e.spentAt);
+    const bucket = weeklyBuckets.find((b) => dk >= b.start && dk <= b.end);
+    if (bucket) bucket.beban += e.amount;
+  }
+  const netProfitWeekly = weeklyBuckets.map((b) => ({
+    label: b.label,
+    labaKotor: b.labaKotor,
+    beban: b.beban,
+    labaBersih: b.labaKotor - b.beban,
+  }));
+
   const revenue = transactions.reduce((s, t) => s + t.totalAmount, 0);
   const totalCost = transactions.reduce((s, t) => s + t.totalCost, 0);
   const grossProfit = revenue - totalCost;
@@ -176,6 +259,8 @@ export async function GET(req: Request) {
       lowStockCount: allProducts.filter((p) => p.stock <= p.minStock).length,
     },
     daily: Array.from(dailyMap.values()).sort((a, b) => a.date.localeCompare(b.date)),
+    netProfitWeekly,
+    netProfitMonthly,
     paymentBreakdown: Array.from(paymentMap.values()),
     topProducts,
     lowStockProducts,

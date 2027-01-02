@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Download, Package, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Package, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   Badge,
+  BarcodeField,
   Button,
   ConfirmDialog,
   CurrencyField,
@@ -19,6 +20,7 @@ import {
   useToast,
 } from "@/components/ui";
 import { formatRupiah, stockStatusInfo } from "@/lib/format";
+import { productSchema, safeValidate, scrollToFirstFieldError } from "@/lib/validators";
 
 export interface ProductRow {
   id: string;
@@ -73,12 +75,24 @@ export function ProductsClient({
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
   const [stockFilter, setStockFilter] = useState("ALL");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ProductRow | null>(null);
   const [deleting, setDeleting] = useState<ProductRow | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+
+  const clearError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -99,6 +113,19 @@ export function ProductsClient({
     });
   }, [products, search, categoryFilter, stockFilter]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const pageStart = (currentPage - 1) * pageSize;
+  const paginated = filtered.slice(pageStart, pageStart + pageSize);
+
+  const existingBarcodes = useMemo(
+    () =>
+      products
+        .filter((p) => p.id !== editing?.id)
+        .map((p) => p.barcode),
+    [products, editing]
+  );
+
   const refresh = async () => {
     const res = await fetch("/api/products");
     const json = await res.json();
@@ -116,6 +143,7 @@ export function ProductsClient({
 
   const openCreate = () => {
     setEditing(null);
+    setFieldErrors({});
     setForm({
       ...EMPTY_FORM,
       categoryId: categories[0]?.id || "",
@@ -125,6 +153,7 @@ export function ProductsClient({
 
   const openEdit = (p: ProductRow) => {
     setEditing(p);
+    setFieldErrors({});
     setForm({
       name: p.name,
       sku: p.sku || "",
@@ -144,10 +173,20 @@ export function ProductsClient({
   };
 
   const handleSave = async () => {
-    if (!form.name.trim() || !form.categoryId || form.sellPrice <= 0) {
-      showToast("Nama, kategori, dan harga jual wajib diisi.", "error");
+    const parsed = safeValidate(productSchema, {
+      ...form,
+      name: form.name.trim(),
+      sku: form.sku.trim() || null,
+      barcode: form.barcode.trim() || null,
+      unit: form.unit.trim(),
+      description: form.description.trim() || null,
+    });
+    if (!parsed.success) {
+      setFieldErrors(parsed.fieldErrors);
+      scrollToFirstFieldError();
       return;
     }
+    setFieldErrors({});
     setSaving(true);
     try {
       const url = editing ? `/api/products/${editing.id}` : "/api/products";
@@ -155,14 +194,7 @@ export function ProductsClient({
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          name: form.name.trim(),
-          sku: form.sku.trim() || null,
-          barcode: form.barcode.trim() || null,
-          unit: form.unit.trim() || "pcs",
-          description: form.description.trim() || null,
-        }),
+        body: JSON.stringify(parsed.data),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Gagal menyimpan produk.");
@@ -253,8 +285,14 @@ export function ProductsClient({
           <SearchField
             label="Cari produk"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onClear={() => setSearch("")}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            onClear={() => {
+              setSearch("");
+              setPage(1);
+            }}
             placeholder="Nama produk, SKU, atau barcode..."
           />
         </div>
@@ -262,7 +300,10 @@ export function ProductsClient({
           <Select
             label="Kategori"
             value={categoryFilter}
-            onChange={setCategoryFilter}
+            onChange={(val) => {
+              setCategoryFilter(val);
+              setPage(1);
+            }}
             options={[
               { value: "ALL", label: "Semua kategori" },
               ...categories.map((c) => ({ value: c.id, label: c.name })),
@@ -273,7 +314,10 @@ export function ProductsClient({
           <Select
             label="Status stok"
             value={stockFilter}
-            onChange={setStockFilter}
+            onChange={(val) => {
+              setStockFilter(val);
+              setPage(1);
+            }}
             options={[
               { value: "ALL", label: "Semua status" },
               { value: "OK", label: "Tersedia aman" },
@@ -318,7 +362,7 @@ export function ProductsClient({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--line)]">
-                {filtered.map((p) => {
+                {paginated.map((p) => {
                   const status = stockStatusInfo(p.stock, p.minStock);
                   return (
                     <tr key={p.id} className="hover:bg-bg/45">
@@ -410,6 +454,58 @@ export function ProductsClient({
               </tbody>
             </table>
           </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 border-t border-[var(--line)] bg-surface/50 text-[13px] text-muted">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="tabular-nums">
+                Menampilkan {pageStart + 1}–{Math.min(pageStart + pageSize, filtered.length)} dari {filtered.length} produk
+              </span>
+              <label className="inline-flex items-center gap-1.5">
+                <span>Per halaman</span>
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  aria-label="Jumlah produk per halaman"
+                  className="h-8 rounded-[4px] border border-[var(--line-strong)] bg-elevated px-2 text-[13px] text-ink focus:outline-none focus:border-accent"
+                >
+                  {[10, 20, 50, 100].map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={currentPage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeft className="h-4 w-4" />
+                Prev
+              </Button>
+              <span className="px-2 tabular-nums text-ink font-medium">
+                {currentPage} / {totalPages}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={currentPage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Next
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -435,8 +531,12 @@ export function ProductsClient({
             <TextField
               label="Nama produk"
               required
+              error={fieldErrors.name}
               value={form.name}
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              onChange={(e) => {
+                setForm((f) => ({ ...f, name: e.target.value }));
+                clearError("name");
+              }}
               placeholder="Mis. Beras Pulen Sidrap 5 kg"
             />
           </div>
@@ -445,8 +545,12 @@ export function ProductsClient({
             label="Kategori"
             required
             searchable
+            error={fieldErrors.categoryId}
             value={form.categoryId}
-            onChange={(val) => setForm((f) => ({ ...f, categoryId: val }))}
+            onChange={(val) => {
+              setForm((f) => ({ ...f, categoryId: val }));
+              clearError("categoryId");
+            }}
             options={categories.map((c) => ({ value: c.id, label: c.name }))}
           />
 
@@ -454,51 +558,77 @@ export function ProductsClient({
             label="Satuan tunggal"
             required
             searchable
+            error={fieldErrors.unit}
             value={form.unit}
-            onChange={(val) => setForm((f) => ({ ...f, unit: val }))}
+            onChange={(val) => {
+              setForm((f) => ({ ...f, unit: val }));
+              clearError("unit");
+            }}
             options={unitOptions}
           />
 
-          <TextField
-            label="SKU (opsional)"
-            value={form.sku}
-            onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))}
-            placeholder="Mis. SMB-001"
-          />
+          <div className="md:col-span-2">
+            <TextField
+              label="SKU (opsional)"
+              value={form.sku}
+              onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))}
+              placeholder="Mis. SMB-001"
+            />
+          </div>
 
-          <TextField
-            label="Barcode (opsional)"
-            value={form.barcode}
-            onChange={(e) => setForm((f) => ({ ...f, barcode: e.target.value }))}
-            placeholder="Scan atau ketik EAN/UPC"
-          />
+          <div className="md:col-span-2">
+            <BarcodeField
+              label="Barcode (opsional)"
+              value={form.barcode}
+              existingBarcodes={existingBarcodes}
+              onChange={(val) => setForm((f) => ({ ...f, barcode: val }))}
+            />
+          </div>
 
           <CurrencyField
             label="Harga modal / HPP"
+            error={fieldErrors.costPrice}
             value={form.costPrice}
-            onChange={(val) => setForm((f) => ({ ...f, costPrice: val }))}
+            onChange={(val) => {
+              setForm((f) => ({ ...f, costPrice: val }));
+              clearError("costPrice");
+            }}
             hint="Otomatis diperbarui rata-rata saat belanja stok."
           />
 
           <CurrencyField
             label="Harga jual"
             required
+            error={fieldErrors.sellPrice}
             value={form.sellPrice}
-            onChange={(val) => setForm((f) => ({ ...f, sellPrice: val }))}
+            onChange={(val) => {
+              setForm((f) => ({ ...f, sellPrice: val }));
+              clearError("sellPrice");
+            }}
           />
 
           <NumberStepper
             label="Stok saat ini"
+            fullWidth
+            error={fieldErrors.stock}
             value={form.stock}
             min={0}
-            onChange={(val) => setForm((f) => ({ ...f, stock: val }))}
+            onChange={(val) => {
+              setForm((f) => ({ ...f, stock: val }));
+              clearError("stock");
+            }}
           />
 
           <NumberStepper
             label="Batas stok menipis"
+            fullWidth
+            error={fieldErrors.minStock}
             value={form.minStock}
             min={0}
-            onChange={(val) => setForm((f) => ({ ...f, minStock: val }))}
+            onChange={(val) => {
+              setForm((f) => ({ ...f, minStock: val }));
+              clearError("minStock");
+            }}
           />
 
           <div className="md:col-span-2">

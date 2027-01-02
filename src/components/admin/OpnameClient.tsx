@@ -389,11 +389,14 @@ export function OpnameClient({
                 </strong>
               </p>
             </div>
+          </div>
+          <div className="fixed bottom-6 right-6 z-40">
             <Button
               variant="primary"
               size="lg"
               loading={saving}
               onClick={handleSaveSession}
+              className="shadow-[0_12px_28px_rgba(27,32,48,0.22)]"
             >
               <CheckCircle2 className="h-4.5 w-4.5" />
               Simpan &amp; sesuaikan stok

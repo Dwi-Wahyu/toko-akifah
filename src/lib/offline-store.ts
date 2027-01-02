@@ -1,5 +1,5 @@
 /**
- * IndexedDB offline store for TOKO AKIFAH.
+ * IndexedDB offline store for AKIFAH MART.
  * - Stores read snapshots for all backoffice & POS entities.
  * - Stores a durable outbox mutation queue (POS_TRANSACTION, PURCHASE, EXPENSE, OPNAME).
  * - Falls back silently if IndexedDB is unavailable.

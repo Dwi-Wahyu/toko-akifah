@@ -13,6 +13,7 @@ import {
   TextField,
   useToast,
 } from "@/components/ui";
+import { categorySchema, safeValidate, scrollToFirstFieldError } from "@/lib/validators";
 
 export interface CategoryRow {
   id: string;
@@ -38,9 +39,11 @@ export function CategoriesClient({
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [sortOrder, setSortOrder] = useState(0);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const openCreate = () => {
     setEditing(null);
+    setFieldErrors({});
     setName("");
     setDescription("");
     setSortOrder(categories.length + 1);
@@ -49,6 +52,7 @@ export function CategoriesClient({
 
   const openEdit = (cat: CategoryRow) => {
     setEditing(cat);
+    setFieldErrors({});
     setName(cat.name);
     setDescription(cat.description || "");
     setSortOrder(cat.sortOrder);
@@ -82,10 +86,17 @@ export function CategoriesClient({
   };
 
   const handleSave = async () => {
-    if (!name.trim()) {
-      showToast("Nama kategori wajib diisi.", "error");
+    const parsed = safeValidate(categorySchema, {
+      name: name.trim(),
+      description: description.trim() || null,
+      sortOrder,
+    });
+    if (!parsed.success) {
+      setFieldErrors(parsed.fieldErrors);
+      scrollToFirstFieldError();
       return;
     }
+    setFieldErrors({});
     setSaving(true);
     try {
       const url = editing ? `/api/categories/${editing.id}` : "/api/categories";
@@ -93,11 +104,7 @@ export function CategoriesClient({
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: name.trim(),
-          description: description.trim() || null,
-          sortOrder,
-        }),
+        body: JSON.stringify(parsed.data),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Gagal menyimpan kategori.");
@@ -239,8 +246,14 @@ export function CategoriesClient({
           <TextField
             label="Nama kategori"
             required
+            error={fieldErrors.name}
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (fieldErrors.name) {
+                setFieldErrors((prev) => ({ ...prev, name: "" }));
+              }
+            }}
             placeholder="Mis. Sembako"
           />
           <TextAreaField

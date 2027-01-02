@@ -15,6 +15,7 @@ export interface NumberStepperProps {
   hint?: string;
   error?: string;
   size?: "sm" | "md";
+  fullWidth?: boolean;
   disabled?: boolean;
   className?: string;
   ariaLabel?: string;
@@ -30,6 +31,7 @@ export function NumberStepper({
   hint,
   error,
   size = "md",
+  fullWidth = false,
   disabled = false,
   className,
   ariaLabel,
@@ -51,7 +53,8 @@ export function NumberStepper({
   const control = (
     <div
       className={cn(
-        "inline-flex items-center rounded-[4px] bg-elevated border border-[var(--line-strong)] overflow-hidden focus-within:border-accent focus-within:ring-1 focus-within:ring-accent",
+        fullWidth ? "flex w-full" : "inline-flex",
+        "items-center rounded-[4px] bg-elevated border border-[var(--line-strong)] overflow-hidden focus-within:border-accent focus-within:ring-1 focus-within:ring-accent",
         hClass,
         disabled && "opacity-55 pointer-events-none",
         className
@@ -79,7 +82,8 @@ export function NumberStepper({
         aria-label={ariaLabel || label || "Nilai"}
         className={cn(
           "bg-transparent text-center font-medium text-ink tabular-nums focus:outline-none",
-          size === "sm" ? "w-10 text-sm" : "w-14 text-[15px]"
+          fullWidth ? "flex-1 min-w-0" : size === "sm" ? "w-10" : "w-14",
+          size === "sm" ? "text-sm" : "text-[15px]"
         )}
       />
       <button

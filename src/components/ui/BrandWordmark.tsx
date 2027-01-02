@@ -3,10 +3,12 @@ import { cn } from "./cn";
 export function BrandWordmark({
   size = "md",
   align = "center",
+  tone = "default",
   className,
 }: {
   size?: "sm" | "md" | "lg";
   align?: "left" | "center";
+  tone?: "default" | "onRed";
   className?: string;
 }) {
   const titleSize =
@@ -18,10 +20,43 @@ export function BrandWordmark({
 
   const codeSize =
     size === "lg"
-      ? "text-[13px] px-3 py-[3.5px] mt-1.5 tracking-[0.22em] indent-[0.22em]"
+      ? "text-[14px] mt-1 tracking-[0.22em]"
       : size === "sm"
-        ? "text-[10px] px-2 py-[2px] mt-[3px] tracking-[0.18em] indent-[0.18em]"
-        : "text-[11px] px-2.5 py-[2.5px] mt-1 tracking-[0.2em] indent-[0.2em]";
+        ? "text-[11px] mt-[2px] tracking-[0.18em]"
+        : "text-[12px] mt-0.5 tracking-[0.2em]";
+
+  if (tone === "onRed") {
+    return (
+      <span
+        className={cn(
+          "inline-flex flex-col select-none shrink-0",
+          align === "center" ? "items-center" : "items-start",
+          className
+        )}
+      >
+        <span
+          className={cn(
+            "font-bold tracking-[0.04em] uppercase whitespace-nowrap text-white",
+            titleSize
+          )}
+        >
+          AKIFAH MART
+        </span>
+        <span
+          className={cn(
+            "inline-flex items-center justify-center font-bold tabular-nums leading-none text-white/95",
+            size === "lg"
+              ? "text-[16px] mt-1.5 tracking-[0.26em] indent-[0.26em]"
+              : size === "sm"
+                ? "text-[11px] mt-[2px] tracking-[0.2em] indent-[0.2em]"
+                : "text-[13px] mt-1 tracking-[0.22em] indent-[0.22em]"
+          )}
+        >
+          477
+        </span>
+      </span>
+    );
+  }
 
   return (
     <span
@@ -33,16 +68,15 @@ export function BrandWordmark({
     >
       <span
         className={cn(
-          "font-bold tracking-[0.02em] uppercase whitespace-nowrap",
+          "font-bold tracking-[0.02em] uppercase whitespace-nowrap text-danger",
           titleSize
         )}
       >
-        <span className="text-danger">TOKO</span>{" "}
-        <span className="text-accent">AKIFAH</span>
+        AKIFAH MART
       </span>
       <span
         className={cn(
-          "inline-flex items-center justify-center rounded-[2px] bg-ink text-white font-bold tabular-nums leading-none indent-[0.2em]",
+          "inline-flex items-center justify-center text-accent font-bold tabular-nums leading-none",
           codeSize
         )}
       >

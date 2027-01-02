@@ -44,7 +44,7 @@ model User {
 
 model StoreSetting {
   id                String   @id @default("default")
-  storeName         String   @default("TOKO AKIFAH")
+  storeName         String   @default("AKIFAH MART")
   tagline           String   @default("Kebutuhan harian lengkap, harga bersahabat untuk warga Tonrong Rijang.")
   address           String   @default("Desa Tonrong Rijang, Kec. Baranti")
   regency           String   @default("Kab. Sidenreng Rappang")
@@ -58,7 +58,7 @@ model StoreSetting {
   heroImageUrl      String?  @default("/images/hero-store.jpg")
   qrisImageUrl      String?
   bankInfo          String?  @default("Transfer Bank — konfirmasi bukti ke kasir / WhatsApp toko.")
-  receiptFooter     String   @default("Terima kasih sudah berbelanja di TOKO AKIFAH.")
+  receiptFooter     String   @default("Terima kasih sudah berbelanja di AKIFAH MART.")
   lowStockThreshold Int      @default(5)
   updatedAt         DateTime @updatedAt
 }

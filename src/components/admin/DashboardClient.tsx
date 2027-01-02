@@ -5,15 +5,21 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
+  Banknote,
   Download,
   Printer,
   RefreshCw,
+  ShoppingBag,
+  TrendingUp,
+  Wallet,
 } from "lucide-react";
 import {
   Bar,
   BarChart,
   CartesianGrid,
   Legend,
+  Line,
+  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -55,6 +61,18 @@ interface DashboardData {
     beban: number;
     laba: number;
   }>;
+  netProfitWeekly?: Array<{
+    label: string;
+    labaBersih: number;
+    labaKotor: number;
+    beban: number;
+  }>;
+  netProfitMonthly?: Array<{
+    label: string;
+    labaBersih: number;
+    labaKotor: number;
+    beban: number;
+  }>;
   paymentBreakdown: Array<{ method: string; total: number; count: number }>;
   topProducts: Array<{
     productId: string;
@@ -90,6 +108,7 @@ export function DashboardClient() {
   const [preset, setPreset] = useState<Preset>("7D");
   const [from, setFrom] = useState(weekAgoIso);
   const [to, setTo] = useState(todayIso);
+  const [profitPeriod, setProfitPeriod] = useState<"WEEKLY" | "MONTHLY">("WEEKLY");
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -228,7 +247,6 @@ export function DashboardClient() {
 
         <div className="grid grid-cols-2 gap-2.5 w-full lg:w-[340px]">
           <DatePicker
-            label="Dari"
             value={from}
             onChange={(val) => {
               setPreset("CUSTOM");
@@ -236,7 +254,6 @@ export function DashboardClient() {
             }}
           />
           <DatePicker
-            label="Sampai"
             value={to}
             align="right"
             onChange={(val) => {
@@ -250,7 +267,12 @@ export function DashboardClient() {
       {/* KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-5">
-          <p className="text-[13px] font-medium text-muted">Total omzet</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] font-medium text-muted">Total omzet</p>
+            <span className="h-9 w-9 rounded-[6px] bg-surface border border-[var(--line)] flex items-center justify-center text-ink shrink-0">
+              <Banknote className="h-4.5 w-4.5" />
+            </span>
+          </div>
           <p className="mt-2 text-[28px] font-semibold tracking-[-0.02em] text-ink tabular-nums">
             {summary ? formatRupiah(summary.revenue) : "—"}
           </p>
@@ -260,7 +282,12 @@ export function DashboardClient() {
         </div>
 
         <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-5">
-          <p className="text-[13px] font-medium text-muted">Estimasi laba kotor</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] font-medium text-muted">Estimasi laba kotor</p>
+            <span className="h-9 w-9 rounded-[6px] bg-accent-soft flex items-center justify-center text-accent shrink-0">
+              <TrendingUp className="h-4.5 w-4.5" />
+            </span>
+          </div>
           <p className="mt-2 text-[28px] font-semibold tracking-[-0.02em] text-accent tabular-nums">
             {summary ? formatRupiah(summary.grossProfit) : "—"}
           </p>
@@ -270,7 +297,12 @@ export function DashboardClient() {
         </div>
 
         <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-5">
-          <p className="text-[13px] font-medium text-muted">Belanja stok</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] font-medium text-muted">Belanja stok</p>
+            <span className="h-9 w-9 rounded-[6px] bg-surface border border-[var(--line)] flex items-center justify-center text-ink shrink-0">
+              <ShoppingBag className="h-4.5 w-4.5" />
+            </span>
+          </div>
           <p className="mt-2 text-[28px] font-semibold tracking-[-0.02em] text-ink tabular-nums">
             {summary ? formatRupiah(summary.totalPurchases) : "—"}
           </p>
@@ -280,13 +312,112 @@ export function DashboardClient() {
         </div>
 
         <div className="rounded-[6px] bg-inv-bg text-inv-ink border border-inv-line p-5">
-          <p className="text-[13px] font-medium text-inv-muted">Estimasi laba bersih</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] font-medium text-inv-muted">Estimasi laba bersih</p>
+            <span className="h-9 w-9 rounded-[6px] bg-white/10 flex items-center justify-center text-inv-ink shrink-0">
+              <Wallet className="h-4.5 w-4.5" />
+            </span>
+          </div>
           <p className="mt-2 text-[28px] font-semibold tracking-[-0.02em] tabular-nums">
             {summary ? formatRupiah(summary.netEstimate) : "—"}
           </p>
           <p className="mt-1.5 text-[13px] text-inv-muted tabular-nums">
             Laba kotor dikurangi beban operasional
           </p>
+        </div>
+      </div>
+
+      {/* Net Profit Line Chart */}
+      <div className="rounded-[6px] bg-elevated border border-[var(--line)] p-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 className="text-[16px] font-semibold text-ink">
+              Tren Laba Bersih
+            </h2>
+            <p className="text-[13px] text-muted">
+              {profitPeriod === "WEEKLY"
+                ? "8 minggu terakhir (laba kotor dikurangi beban operasional)"
+                : "6 bulan terakhir (laba kotor dikurangi beban operasional)"}
+            </p>
+          </div>
+          <SegmentedTabs
+            value={profitPeriod}
+            onChange={setProfitPeriod}
+            options={[
+              { value: "WEEKLY", label: "Per minggu" },
+              { value: "MONTHLY", label: "Per bulan" },
+            ]}
+          />
+        </div>
+        <div className="h-[260px] w-full">
+          {(profitPeriod === "WEEKLY"
+            ? data?.netProfitWeekly
+            : data?.netProfitMonthly
+          )?.length ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart
+                data={
+                  profitPeriod === "WEEKLY"
+                    ? data?.netProfitWeekly
+                    : data?.netProfitMonthly
+                }
+                margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(27,32,48,0.1)" />
+                <XAxis
+                  dataKey="label"
+                  tick={{ fill: "#565a66", fontSize: 12 }}
+                  axisLine={{ stroke: "rgba(27,32,48,0.2)" }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ fill: "#565a66", fontSize: 12 }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={(v) =>
+                    Math.abs(v) >= 1000000
+                      ? `${(v / 1000000).toFixed(1)}jt`
+                      : Math.abs(v) >= 1000
+                        ? `${Math.round(v / 1000)}rb`
+                        : String(v)
+                  }
+                />
+                <Tooltip
+                  formatter={(val) => formatRupiah(Number(val || 0))}
+                  contentStyle={{
+                    backgroundColor: "#fbfbf9",
+                    border: "1px solid rgba(27,32,48,0.2)",
+                    borderRadius: "4px",
+                    color: "#1b2030",
+                    fontSize: "13px",
+                  }}
+                />
+                <Legend wrapperStyle={{ fontSize: "12px" }} />
+                <Line
+                  type="monotone"
+                  dataKey="labaBersih"
+                  name="Laba Bersih"
+                  stroke="#2456a6"
+                  strokeWidth={2.5}
+                  dot={{ r: 3.5, fill: "#2456a6" }}
+                  activeDot={{ r: 5 }}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="beban"
+                  name="Beban Ops"
+                  stroke="#a86a00"
+                  strokeWidth={1.75}
+                  strokeDasharray="4 4"
+                  dot={{ r: 2.5, fill: "#a86a00" }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="h-full flex items-center justify-center text-sm text-muted">
+              {loading ? "Memuat grafik..." : "Belum ada data laba bersih."}
+            </div>
+          )}
         </div>
       </div>
 

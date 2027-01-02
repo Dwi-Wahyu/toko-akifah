@@ -167,6 +167,18 @@ export interface ApiDashboardResponse {
     beban: number;
     laba: number;
   }>;
+  netProfitWeekly?: Array<{
+    label: string;
+    labaBersih: number;
+    labaKotor: number;
+    beban: number;
+  }>;
+  netProfitMonthly?: Array<{
+    label: string;
+    labaBersih: number;
+    labaKotor: number;
+    beban: number;
+  }>;
   paymentBreakdown: Array<{ method: string; total: number; count: number }>;
   topProducts: Array<{
     productId: string;

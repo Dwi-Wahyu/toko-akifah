@@ -2,7 +2,7 @@ import { prisma } from "./prisma";
 
 export const DEFAULT_STORE_SETTINGS = {
   id: "default",
-  storeName: "TOKO AKIFAH",
+  storeName: "AKIFAH MART",
   tagline: "Kebutuhan harian lengkap dan rapi untuk warga Desa Tonrong Rijang.",
   address: "Desa Tonrong Rijang, Kec. Baranti",
   regency: "Kab. Sidenreng Rappang",
@@ -16,7 +16,7 @@ export const DEFAULT_STORE_SETTINGS = {
   heroImageUrl: "/images/hero-store.jpg",
   qrisImageUrl: null as string | null,
   bankInfo: "Transfer Bank — silakan atur nomor rekening di menu Pengaturan Toko.",
-  receiptFooter: "Terima kasih sudah berbelanja di TOKO AKIFAH.",
+  receiptFooter: "Terima kasih sudah berbelanja di AKIFAH MART.",
   lowStockThreshold: 5,
 };
 

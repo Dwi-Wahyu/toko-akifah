@@ -2,7 +2,7 @@ import * as yup from "yup";
 
 export type ValidationResult<T> =
   | { success: true; data: T }
-  | { success: false; error: string };
+  | { success: false; error: string; fieldErrors: Record<string, string> };
 
 export function safeValidate<T>(
   schema: yup.Schema<T>,
@@ -10,19 +10,52 @@ export function safeValidate<T>(
 ): ValidationResult<T> {
   try {
     const data = schema.validateSync(input, {
-      abortEarly: true,
+      abortEarly: false,
       stripUnknown: true,
     }) as T;
     return { success: true, data };
   } catch (err) {
     if (err instanceof yup.ValidationError) {
+      const fieldErrors: Record<string, string> = {};
+      if (err.inner.length > 0) {
+        for (const inner of err.inner) {
+          if (inner.path && !fieldErrors[inner.path]) {
+            fieldErrors[inner.path] = inner.message;
+          }
+        }
+      } else if (err.path) {
+        fieldErrors[err.path] = err.message;
+      }
+      const firstMessage =
+        err.inner[0]?.message || err.message || "Data yang dikirim tidak valid.";
       return {
         success: false,
-        error: err.message || "Data yang dikirim tidak valid.",
+        error: firstMessage,
+        fieldErrors,
       };
     }
-    return { success: false, error: "Data yang dikirim tidak valid." };
+    return {
+      success: false,
+      error: "Data yang dikirim tidak valid.",
+      fieldErrors: {},
+    };
   }
+}
+
+export function scrollToFirstFieldError(container?: ParentNode | null): void {
+  if (typeof window === "undefined") return;
+  window.requestAnimationFrame(() => {
+    const root = container || document;
+    const target = root.querySelector<HTMLElement>(
+      '[data-field-error="true"], [aria-invalid="true"]'
+    );
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    const focusable = target.matches("input, textarea, select, button")
+      ? target
+      : target.querySelector<HTMLElement>("input, textarea, select, button");
+    focusable?.focus({ preventScroll: true });
+  });
 }
 
 export const loginSchema = yup.object({
