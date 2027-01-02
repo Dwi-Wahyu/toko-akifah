@@ -9,7 +9,7 @@ export default async function CategoriesPage() {
   await requireSession(["OWNER"]);
 
   const categories = await prisma.category.findMany({
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
     include: { _count: { select: { products: true } } },
   });
 

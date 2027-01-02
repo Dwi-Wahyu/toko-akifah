@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import {
   Badge,
+  BrandWordmark,
   Button,
   Drawer,
   EmptyState,
@@ -222,20 +223,14 @@ export function StorefrontClient({
   return (
     <div className="min-h-screen flex flex-col bg-bg text-ink">
       {/* Fixed Opaque Header */}
-      <header className="sticky top-0 z-40 h-[72px] w-full bg-bg border-b border-[var(--line)]">
+      <header className="sticky top-0 z-40 h-[76px] w-full bg-bg border-b border-[var(--line)]">
         <div className="wrap h-full flex items-center justify-between gap-4">
           <Link
             href="#top"
-            className="flex items-center gap-2.5 text-ink no-underline group shrink-0"
+            className="flex items-center no-underline group shrink-0"
+            aria-label={settings.storeName}
           >
-            <img
-              src="/logo-akifah-mark.png"
-              alt=""
-              className="h-8 w-8 rounded-[6px] object-cover border border-[var(--line)] shrink-0"
-            />
-            <span className="text-[19px] font-semibold tracking-[-0.02em]">
-              {settings.storeName}
-            </span>
+            <BrandWordmark size="md" />
           </Link>
 
           <nav

@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   ClipboardCheck,
   CloudOff,
+  ImagePlus,
   LayoutDashboard,
   LogOut,
   MessageCircle,
@@ -20,6 +21,7 @@ import {
   Wallet,
   Wifi,
   WifiOff,
+  X,
 } from "lucide-react";
 import {
   Bar,
@@ -56,6 +58,7 @@ import {
 } from "@shared";
 import {
   Badge,
+  BrandWordmark,
   Button,
   ConfirmDialog,
   CurrencyField,
@@ -77,7 +80,6 @@ import {
   apiFetch,
   clearAuth,
   enqueueOutbox,
-  getApiBase,
   getStoredToken,
   getStoredUser,
   readLocalSnapshot,
@@ -85,7 +87,6 @@ import {
   resolveAssetUrl,
   saveAuth,
   saveLocalSnapshot,
-  setApiBase,
   writeOutbox,
   type DesktopOutboxItem,
 } from "./lib/api";
@@ -292,15 +293,8 @@ export function App() {
     <div className="min-h-screen flex bg-bg text-ink">
       {/* Sidebar */}
       <aside className="w-[240px] shrink-0 bg-surface border-r border-[var(--line)] flex flex-col sticky top-0 h-screen">
-        <div className="h-[60px] px-4 border-b border-[var(--line)] flex items-center gap-2.5">
-          <img
-            src="/logo-akifah-mark.png"
-            alt=""
-            className="h-7 w-7 rounded-[5px] object-cover border border-[var(--line)] shrink-0"
-          />
-          <span className="text-[16px] font-semibold tracking-[-0.02em] truncate">
-            {settings?.storeName || "TOKO AKIFAH"}
-          </span>
+        <div className="h-[64px] px-4 border-b border-[var(--line)] flex items-center">
+          <BrandWordmark size="md" align="center" />
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3 space-y-1">
@@ -510,7 +504,6 @@ export function App() {
 
 /* ---------------- LOGIN VIEW ---------------- */
 function LoginView({ onLogin }: { onLogin: (user: ApiUser) => void }) {
-  const [serverUrl, setServerUrl] = useState(getApiBase());
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -527,7 +520,6 @@ function LoginView({ onLogin }: { onLogin: (user: ApiUser) => void }) {
 
     setLoading(true);
     try {
-      setApiBase(serverUrl);
       const data = await apiFetch<{ token: string; user: ApiUser }>(
         "/api/auth/login",
         {
@@ -549,29 +541,14 @@ function LoginView({ onLogin }: { onLogin: (user: ApiUser) => void }) {
   return (
     <div className="min-h-screen bg-bg flex items-center justify-center p-6">
       <div className="w-full max-w-md rounded-[8px] border border-[var(--line-strong)] bg-elevated p-8">
-        <div className="flex items-center gap-3">
-          <img
-            src="/logo-akifah-mark.png"
-            alt="TOKO AKIFAH"
-            className="h-10 w-10 rounded-[6px] object-cover border border-[var(--line)] shrink-0"
-          />
-          <div>
-            <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-ink leading-tight">
-              TOKO AKIFAH Backoffice
-            </h1>
-            <p className="mt-0.5 text-sm text-muted">
-              Aplikasi desktop kasir & manajemen stok (Tauri v2).
-            </p>
-          </div>
+        <div className="flex flex-col items-start gap-2">
+          <BrandWordmark size="lg" align="center" />
+          <p className="text-sm text-muted">
+            Aplikasi desktop kasir & manajemen stok (Tauri v2).
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <TextField
-            label="URL Server API"
-            value={serverUrl}
-            onChange={(e) => setServerUrl(e.target.value)}
-            placeholder="https://toko-akifah.dwiwahyu.com"
-          />
           <TextField
             label="Email"
             type="email"
@@ -1175,6 +1152,8 @@ function ProductsView({
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState<ApiProduct | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const [form, setForm] = useState({
     name: "",
     sku: "",
@@ -1185,9 +1164,33 @@ function ProductsView({
     sellPrice: 0,
     stock: 0,
     minStock: 5,
+    imageUrl: "",
     isActive: true,
     showOnLanding: true,
   });
+
+  const handleImageUpload = async (file: File) => {
+    setUploadingImage(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("folder", "products");
+      const data = await apiFetch<{ url: string }>("/api/upload", {
+        method: "POST",
+        body: fd,
+      });
+      setForm((f) => ({ ...f, imageUrl: data.url }));
+      showToast("Foto produk berhasil diunggah.", "success");
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "Gagal mengunggah foto produk.",
+        "error"
+      );
+    } finally {
+      setUploadingImage(false);
+      if (imageInputRef.current) imageInputRef.current.value = "";
+    }
+  };
 
   const filtered = products.filter((p) => {
     const q = search.trim().toLowerCase();
@@ -1199,6 +1202,7 @@ function ProductsView({
       ...form,
       sku: form.sku.trim() || null,
       barcode: form.barcode.trim() || null,
+      imageUrl: form.imageUrl.trim() || null,
     });
     if (!parsed.success) {
       showToast(parsed.error, "error");
@@ -1212,7 +1216,7 @@ function ProductsView({
       });
       await onRefresh();
       setOpen(false);
-      showToast("Produk disimpan.", "success");
+      showToast(editing ? "Produk diperbarui." : "Produk baru ditambahkan.", "success");
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Gagal menyimpan.", "error");
     } finally {
@@ -1238,6 +1242,7 @@ function ProductsView({
                 sellPrice: 0,
                 stock: 0,
                 minStock: 5,
+                imageUrl: "",
                 isActive: true,
                 showOnLanding: true,
               });
@@ -1272,7 +1277,22 @@ function ProductsView({
               const st = stockStatusInfo(p.stock, p.minStock);
               return (
                 <tr key={p.id}>
-                  <td className="px-4 py-2.5 font-medium">{p.name}</td>
+                  <td className="px-4 py-2.5 font-medium">
+                    <div className="flex items-center gap-3">
+                      {p.imageUrl ? (
+                        <img
+                          src={resolveAssetUrl(p.imageUrl) || ""}
+                          alt={p.name}
+                          className="h-9 w-9 rounded-[4px] object-cover border border-[var(--line)] shrink-0 bg-surface"
+                        />
+                      ) : (
+                        <div className="h-9 w-9 rounded-[4px] border border-[var(--line)] bg-surface flex items-center justify-center text-muted shrink-0">
+                          <Package className="h-4 w-4" />
+                        </div>
+                      )}
+                      <span>{p.name}</span>
+                    </div>
+                  </td>
                   <td className="px-4 py-2.5 text-muted">{p.category?.name || "—"}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums font-semibold">
                     {formatRupiah(p.sellPrice)}/{p.unit}
@@ -1299,6 +1319,7 @@ function ProductsView({
                             sellPrice: p.sellPrice,
                             stock: p.stock,
                             minStock: p.minStock,
+                            imageUrl: p.imageUrl || "",
                             isActive: p.isActive,
                             showOnLanding: p.showOnLanding,
                           });
@@ -1385,6 +1406,66 @@ function ProductsView({
             value={form.minStock}
             onChange={(minStock) => setForm((f) => ({ ...f, minStock }))}
           />
+          <div className="col-span-2 space-y-2 pt-2 border-t border-[var(--line)]">
+            <label className="block text-[13px] font-medium text-ink">
+              Foto produk
+            </label>
+            <div className="flex items-center gap-3">
+              {form.imageUrl ? (
+                <div className="relative h-16 w-16 rounded-[6px] overflow-hidden border border-[var(--line-strong)] bg-surface shrink-0">
+                  <img
+                    src={resolveAssetUrl(form.imageUrl) || ""}
+                    alt="Pratinjau foto produk"
+                    className="h-full w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setForm((f) => ({ ...f, imageUrl: "" }))}
+                    aria-label="Hapus foto produk"
+                    className="absolute top-0.5 right-0.5 h-5 w-5 rounded-full bg-ink/80 text-white flex items-center justify-center hover:bg-ink cursor-pointer"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </div>
+              ) : (
+                <div className="h-16 w-16 rounded-[6px] border border-dashed border-[var(--line-strong)] bg-surface flex items-center justify-center text-muted shrink-0">
+                  <ImagePlus className="h-5 w-5" />
+                </div>
+              )}
+              <div className="flex-1 min-w-0 space-y-2">
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={imageInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void handleImageUpload(file);
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    loading={uploadingImage}
+                    onClick={() => imageInputRef.current?.click()}
+                  >
+                    <ImagePlus className="h-4 w-4" />
+                    {form.imageUrl ? "Ganti foto" : "Unggah foto"}
+                  </Button>
+                  <span className="text-[12px] text-muted">
+                    JPG/PNG/WebP/AVIF (maks. 5 MB)
+                  </span>
+                </div>
+                <TextField
+                  placeholder="Atau tempel URL gambar (https://...)"
+                  value={form.imageUrl}
+                  onChange={(e) => setForm((f) => ({ ...f, imageUrl: e.target.value }))}
+                />
+              </div>
+            </div>
+          </div>
           <div className="col-span-2 space-y-2 pt-2 border-t border-[var(--line)]">
             <Switch
               label="Produk aktif"
@@ -1762,7 +1843,22 @@ function OpnameView({
                   const diff = val - p.stock;
                   return (
                     <tr key={p.id}>
-                      <td className="px-4 py-2.5 font-medium">{p.name}</td>
+                      <td className="px-4 py-2.5 font-medium">
+                    <div className="flex items-center gap-3">
+                      {p.imageUrl ? (
+                        <img
+                          src={resolveAssetUrl(p.imageUrl) || ""}
+                          alt={p.name}
+                          className="h-9 w-9 rounded-[4px] object-cover border border-[var(--line)] shrink-0 bg-surface"
+                        />
+                      ) : (
+                        <div className="h-9 w-9 rounded-[4px] border border-[var(--line)] bg-surface flex items-center justify-center text-muted shrink-0">
+                          <Package className="h-4 w-4" />
+                        </div>
+                      )}
+                      <span>{p.name}</span>
+                    </div>
+                  </td>
                       <td className="px-4 py-2.5 text-center tabular-nums text-muted">{p.stock}</td>
                       <td className="px-4 py-2.5 text-center">
                         <NumberStepper

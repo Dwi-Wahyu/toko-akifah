@@ -22,7 +22,7 @@ import {
   X,
 } from "lucide-react";
 import type { UserRole } from "@/generated/prisma/client";
-import { Badge, Button, cn } from "@/components/ui";
+import { Badge, BrandWordmark, Button, cn } from "@/components/ui";
 import {
   OfflineSyncProvider,
   useOfflineSync,
@@ -97,11 +97,13 @@ function AdminShellInner({
 
   const navContent = (
     <div className="flex flex-col h-full bg-surface border-r border-[var(--line)]">
-      <div className="h-[64px] px-4 border-b border-[var(--line)] flex items-center justify-between gap-2 shrink-0">
-        <Link href={user.role === "OWNER" ? "/admin" : "/pos"} className="flex items-center min-w-0">
-          <span className="text-[16px] font-semibold tracking-[-0.02em] text-ink truncate">
-            {storeName}
-          </span>
+      <div className="h-[68px] px-4 border-b border-[var(--line)] flex items-center justify-between gap-2 shrink-0">
+        <Link
+          href={user.role === "OWNER" ? "/admin" : "/pos"}
+          className="flex items-center min-w-0"
+          aria-label={storeName}
+        >
+          <BrandWordmark size="md" align="center" />
         </Link>
         <button
           type="button"
@@ -232,9 +234,7 @@ function AdminShellInner({
           >
             <Menu className="h-4.5 w-4.5" />
           </button>
-          <span className="text-[15px] font-semibold tracking-[-0.01em] truncate">
-            {storeName}
-          </span>
+          <BrandWordmark size="sm" />
           <Badge tone={user.role === "OWNER" ? "success" : "neutral"}>
             {user.role === "OWNER" ? "Owner" : "Kasir"}
           </Badge>

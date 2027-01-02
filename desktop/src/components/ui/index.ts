@@ -8,4 +8,5 @@ export { Checkbox, Switch, RadioGroup } from "./ChoiceControls";
 export { Modal, Drawer, ConfirmDialog } from "./Overlay";
 export { ToastProvider, useToast } from "./Toast";
 export { Badge, SegmentedTabs, EmptyState } from "./Primitives";
+export { BrandWordmark } from "./BrandWordmark";
 export { cn } from "./cn";

@@ -18,7 +18,7 @@ export async function GET() {
       isActive: true,
       createdAt: true,
     },
-    orderBy: [{ role: "asc" }, { createdAt: "asc" }],
+    orderBy: [{ createdAt: "desc" }],
   });
 
   return NextResponse.json({ users });

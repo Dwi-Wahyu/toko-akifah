@@ -31,7 +31,7 @@ export async function GET(req: Request) {
         : {}),
     },
     include: { category: { select: { id: true, name: true, slug: true } } },
-    orderBy: [{ name: "asc" }],
+    orderBy: [{ createdAt: "desc" }],
   });
 
   return NextResponse.json({ products });

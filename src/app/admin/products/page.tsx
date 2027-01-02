@@ -10,7 +10,7 @@ export default async function ProductsPage() {
   const [products, categories] = await Promise.all([
     prisma.product.findMany({
       include: { category: { select: { name: true } } },
-      orderBy: [{ name: "asc" }],
+      orderBy: [{ createdAt: "desc" }],
     }),
     prisma.category.findMany({
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],

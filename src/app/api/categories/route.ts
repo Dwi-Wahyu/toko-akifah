@@ -11,7 +11,7 @@ export async function GET() {
   }
 
   const categories = await prisma.category.findMany({
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    orderBy: [{ sortOrder: "asc" }, { createdAt: "desc" }],
     include: { _count: { select: { products: true } } },
   });
 

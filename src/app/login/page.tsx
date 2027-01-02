@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, LogIn } from "lucide-react";
-import { Button, PasswordField, TextField } from "@/components/ui";
+import { BrandWordmark, Button, PasswordField, TextField } from "@/components/ui";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -68,9 +68,7 @@ export default function LoginPage() {
 
         <main id="main-content" className="w-full max-w-md mx-auto py-12">
           <div className="mb-6">
-            <span className="text-xl font-semibold tracking-[-0.02em] text-ink">
-              TOKO AKIFAH
-            </span>
+            <BrandWordmark size="lg" align="center" />
           </div>
 
           <h1 className="text-[30px] font-normal tracking-[-0.025em] text-ink leading-tight">

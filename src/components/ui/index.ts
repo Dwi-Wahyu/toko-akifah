@@ -10,4 +10,5 @@ export { Modal, Drawer, ConfirmDialog } from "./Overlay";
 export { ToastProvider, useToast } from "./Toast";
 export { Badge, SegmentedTabs, EmptyState } from "./Primitives";
 export { Skeleton } from "./Skeleton";
+export { BrandWordmark } from "./BrandWordmark";
 export { cn } from "./cn";

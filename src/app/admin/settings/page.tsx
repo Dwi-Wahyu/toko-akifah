@@ -19,7 +19,7 @@ export default async function SettingsPage() {
         isActive: true,
         createdAt: true,
       },
-      orderBy: [{ role: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ createdAt: "desc" }],
     }),
   ]);
 

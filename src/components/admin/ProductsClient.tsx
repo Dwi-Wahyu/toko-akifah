@@ -168,7 +168,7 @@ export function ProductsClient({
       if (!res.ok) throw new Error(json.error || "Gagal menyimpan produk.");
       await refresh();
       setModalOpen(false);
-      showToast(editing ? "Produk diperbarui." : "Produk ditambahkan.", "success");
+      showToast(editing ? "Produk diperbarui." : "Produk baru ditambahkan.", "success");
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : "Gagal menyimpan produk.",
